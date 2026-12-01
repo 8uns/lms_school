@@ -39,15 +39,31 @@ class GuruBanksoalController extends Controller
         $this->renderDashboard('/guru/bank-soal', $data);
     }
 
-    public function getQuestionByClassAcademicYear($classroom_id, $academic_year_id)
+    public function getQuestionsBySubjectClassAcademicYear(int $subject_id, int $classroom_id, int $academic_year_id): void
     {
         $data['page'] = 'Bank Soal';
-        $data['subpage'] = 'Soal';
+        $data['subpage'] = 'Kelola Soal';
         $data['full_name'] = Session::get('full_name');
         $data['role'] = Session::get('role');
         $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        // $data['classsubject'] = $this->question_bank_service->getCalassAndSubject();
+        $data['academic_years'] = $this->academicYearsModel->getAcademicYears();
+        $data['academic_year_id'] = $academic_year_id;
+        $data['subject_id'] = $subject_id;
+        $data['classroom_id'] = $classroom_id;
+        $data['questions'] = $this->question_bank_service->getQuestionsBySubjectClassAcademicYear($subject_id, $classroom_id, $academic_year_id);
 
-        $this->renderDashboard('/guru/bank-soal-by-class-academicyear', $data);
+        $ay_label = '';
+        if (!empty($data['academic_years'])) {
+            foreach ($data['academic_years'] as $ay) {
+                if ((int)$ay['id'] === (int)$academic_year_id) {
+                    $ay_label = $ay['year_name'] . ' - ' . $ay['semester'];
+                    break;
+                }
+            }
+        }
+        $data['ay_label'] = $ay_label;
+
+        $this->renderDashboard('/guru/bank-soal-detail', $data);
     }
+
 }

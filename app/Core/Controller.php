@@ -32,4 +32,11 @@ abstract class Controller
         $this->view($page, $data);
         $this->view('layouts/footer');
     }
+
+    public function renderPage(string $page, array $data = []): void
+    {
+        $this->view('layouts/header');
+        $this->view($page, $data);
+        $this->view('layouts/footer');
+    }
 }

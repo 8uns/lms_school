@@ -57,33 +57,32 @@ class Sidebar
                     'icon' => 'ri-mac-fill',
                     'sublabel' => false
                 ],
-                [
-                    'label' => 'Force Logout User',
-                    'url' => '/administrator/user/admin',
-                    'icon' => 'ri-record-circle-fill',
-                    'sublabel' => false
-                ],
+
 
                 [
                     'CategoryLabel' => 'Data Recovery',
                 ],
                 [
+                    'label' => 'Force Logout User',
+                    'url' => '/administrator/logout-force',
+                    'icon' => 'ri-record-circle-fill',
+                    'sublabel' => false
+                ],
+                [
                     'label' => 'Restore Deleted Data',
-                    'url' => '/administrator/user/admin',
+                    'url' => '/administrator/restore',
                     'icon' => 'ri-reply-all-fill',
                     'sublabel' => false
                 ],
-
                 [
                     'CategoryLabel' => 'Maintenance',
                 ],
                 [
                     'label' => 'Backup & Restore Database',
-                    'url' => '/administrator/user/admin',
+                    'url' => '/administrator/backup',
                     'icon' => 'ri-hard-drive-3-fill',
                     'sublabel' => false
                 ],
-
             ],
             // ADMIN SIDEBAR
             'Admin' => [
@@ -247,46 +246,45 @@ class Sidebar
             ],
             // SISWA SIDEBAR
             'Siswa' => [
+
                 [
                     'CategoryLabel' => 'Main Menu',
                 ],
                 [
                     'label' => 'Dashboard',
-                    'url' => '/admin/dashboard',
+                    'url' => '/siswa/dashboard',
                     'icon' => 'ri-dashboard-fill',
                     'sublabel' => false,
                 ],
-
 
                 [
                     'CategoryLabel' => 'Akademik',
                 ],
                 [
                     'label' => 'Materi Pembelajaran',
-                    'url' => '/admin/penugasan-guru',
+                    'url' => '/siswa/materi',
                     'icon' => 'ri-info-card-fill',
                     'sublabel' => false
                 ],
                 [
                     'label' => 'Diskusi Saya',
-                    'url' => '/admin/rombel-siswa',
+                    'url' => '/siswa/diskusi',
                     'icon' => 'ri-group-3-fill',
                     'sublabel' => false
                 ],
-
 
                 [
                     'CategoryLabel' => 'Ujian & Tugas',
                 ],
                 [
                     'label' => 'Daftar Ujian Aktif',
-                    'url' => '/admin/penugasan-guru',
+                    'url' => '/siswa/assessment',
                     'icon' => 'ri-info-card-fill',
                     'sublabel' => false
                 ],
                 [
                     'label' => 'Riwayat Ujian',
-                    'url' => '/admin/rombel-siswa',
+                    'url' => '/siswa/riwayat',
                     'icon' => 'ri-group-3-fill',
                     'sublabel' => false
                 ],
@@ -296,7 +294,7 @@ class Sidebar
                 ],
                 [
                     'label' => 'Lihat Nilai',
-                    'url' => '/admin/penugasan-guru',
+                    'url' => '/siswa/nilai',
                     'icon' => 'ri-info-card-fill',
                     'sublabel' => false
                 ],

@@ -81,4 +81,21 @@ class QuestionBankModel
         $stmt->execute([Session::get('user_id')]);
         return $stmt->fetchAll();
     }
+
+    public function getQuestionsBySubjectClassAcademicYear(int $subject_id, int $classroom_id, int $academic_year_id)
+    {
+        $stmt = $this->db->prepare("SELECT qb.id, qb.question_text, qb.question_type,
+            qo.option_a, qo.option_b, qo.option_c, qo.option_d, qo.option_e,
+            qo.correct_answer,
+            s.subject_name, c.class_name, ay.year_name, ay.semester
+            FROM question_bank qb
+            LEFT JOIN question_options qo ON qo.question_id = qb.id
+            JOIN subjects s ON s.id = qb.subject_id
+            JOIN classrooms c ON c.id = qb.classroom_id
+            JOIN academic_years ay ON ay.id = qb.academic_year_id
+            WHERE qb.subject_id = ? AND qb.classroom_id = ? AND qb.academic_year_id = ? AND qb.teacher_id = ? AND qb.is_deleted = FALSE
+            ORDER BY qb.id ASC");
+        $stmt->execute([$subject_id, $classroom_id, $academic_year_id, Session::get('user_id')]);
+        return $stmt->fetchAll();
+    }
 }

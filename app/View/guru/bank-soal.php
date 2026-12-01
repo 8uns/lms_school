@@ -103,7 +103,7 @@ $totalSeluruhSoal = array_reduce($data['question_subject'] ?? [], function ($car
                                 @change="if ($event.target.value) window.location.href = $event.target.value">
                                 <?php if (!empty($data['academic_years'])): ?>
                                     <?php foreach ($data['academic_years'] as $val): ?>
-                                        <option <?= isset($data['academic_year_id']) && $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= base_url('/admin/bank-soal/') . $val['id'] ?>">
+                                        <option <?= isset($data['academic_year_id']) && $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= base_url('/guru/bank-soal/ay/') . $val['id'] ?>">
                                             T.A. <?= $val['year_name'] . ' - ' . $val['semester'] ?>
                                         </option>
                                     <?php endforeach; ?>
@@ -173,7 +173,7 @@ $totalSeluruhSoal = array_reduce($data['question_subject'] ?? [], function ($car
                                         <td class="px-4 py-4">
                                             <div class="flex items-center justify-center gap-1">
                                                 <!-- Tombol Kelola Soal -->
-                                                <a href="<?= base_url('/guru/bank-soal/subject/' . $val['subject_id'] . '/class/' . $val['class_id']) ?>"
+                                                <a href="<?= base_url('/guru/bank-soal/subject/' . $val['subject_id'] . '/class/' . $val['class_id'] . '/ay/' . $val['academic_year_id']) ?>"
                                                     title="Kelola Soal"
                                                     class="cursor-pointer px-2.5 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 hover:bg-blue-50 dark:hover:bg-sky-950/30 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs">
                                                     <i class="ri-eye-line text-base"></i>

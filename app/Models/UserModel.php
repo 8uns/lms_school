@@ -133,11 +133,22 @@ class UserModel
     public function updatePass(int $id, array $data)
     {
         try {
-            $stmt = $this->db->prepare("UPDATE users SET password = ? WHERE id = ?");
-            return $stmt->execute([
+            $sql = "UPDATE users SET password = ?";
+            $params = [
                 password_hash($data['password'], PASSWORD_DEFAULT),
-                $id
-            ]);
+            ];
+
+            // Opsional: reset flag must_reset_password
+            if (array_key_exists('must_reset_password', $data)) {
+                $sql .= ", must_reset_password = ?";
+                $params[] = $data['must_reset_password'];
+            }
+
+            $sql .= " WHERE id = ?";
+            $params[] = $id;
+
+            $stmt = $this->db->prepare($sql);
+            return $stmt->execute($params);
         } catch (Exception $e) {
             return false;
         }

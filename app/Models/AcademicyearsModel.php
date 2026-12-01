@@ -15,7 +15,14 @@ class AcademicyearsModel
         $this->db = Database::getConnection();
     }
 
-    // get data
+    // get id tahun ajaran aktif
+    public function getActiveId(): int
+    {
+        $stmt = $this->db->prepare("SELECT id FROM academic_years WHERE is_deleted = 0 AND is_active = 1 ORDER BY id DESC LIMIT 1");
+        $stmt->execute();
+        $id = $stmt->fetchColumn();
+        return $id !== false ? (int) $id : 0;
+    }
     public function getAcademicYears()
     {
         $stmt = $this->db->prepare("SELECT * FROM academic_years WHERE is_deleted = 0 ORDER BY is_active DESC, id DESC");

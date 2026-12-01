@@ -13,7 +13,8 @@ class AuthMiddleware implements Middleware
     {
         $user = Session::get('user_id');
         if (!$user) {
-            Helper::redirect('/login');
+            // Helper::redirect('/login');
+            Helper::redirect('/cooming-soon');
             exit;
         }
     }

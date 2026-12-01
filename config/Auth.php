@@ -9,7 +9,7 @@ class Auth
         return [
             'session_name' => 'LMS_SESSION_ID',
             'login_expiry' => 3600, // 1 jam
-            'password_min_length' => 8
+            'password_min_length' => 6
         ];
     }
 }

@@ -35,13 +35,16 @@ use App\Controllers\Guru\GuruDashboardController;
 
 #####// Protected Routes (Butuh Login)
 Router::add('GET', '/', AuthController::class, 'index', [AuthMiddleware::class, RoleMiddleware::class . ':Admin,SuperAdmin,Guru,Siswa']);
+Router::add('GET', '/cooming-soon', AuthController::class, 'coomingSoon');
 
 
 #####// Auth & Register
-Router::add('GET', '/login', AuthController::class, 'login');
+// Router::add('GET', '/login', AuthController::class, 'login');
 Router::add('POST', '/login', AuthController::class, 'postLogin');
 Router::add('GET', '/register', RegisterController::class, 'register');
 Router::add('POST', '/register', RegisterController::class, 'postregister');
+Router::add('GET', '/reset-password', AuthController::class, 'resetPassword');
+Router::add('POST', '/reset-password', AuthController::class, 'processResetPassword');
 Router::add('GET', '/logout', AuthController::class, 'logout');
 Router::add('GET', '/logout', AuthController::class, 'logout');
 
@@ -93,14 +96,15 @@ Router::add('GET', '/admin/mata-pelajaran/del/([0-9]*)', AdminSubjectController:
 
 // penugasan guru
 Router::add('GET', '/admin/penugasan-guru', AdminTeacherassignmentsController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // menu manage penugasan guru
-Router::add('GET', '/admin/penugasan-guru/([0-9]*)', AdminTeacherassignmentsController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // menu manage penugasan guru
+Router::add('GET', '/admin/penugasan-guru/([0-9]*)', AdminTeacherassignmentsController::class, 'updatePenugasanGuru', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // menu manage penugasan guru
+    // Route for updating existing penugasan guru
 Router::add('POST', '/admin/penugasan-guru', AdminTeacherassignmentsController::class, 'createPenugasanGuru', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // create penugasan guru
 Router::add('POST', '/admin/penugasan-guru/([0-9]*)', AdminTeacherassignmentsController::class, 'updatePenugasanGuru', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // update penugasan guru
 Router::add('GET', '/admin/penugasan-guru/del/([0-9]*)', AdminTeacherassignmentsController::class, 'deletePenugasanGuru', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // delete penugasan guru
 
 // rombel siswa
 Router::add('GET', '/admin/rombel-siswa', AdminStudentclassesController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // menu manage rombel siswa
-Router::add('GET', '/admin/rombel-siswa/([0-9]*)', AdminStudentclassesController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // menu manage rombel siswa
+
 Router::add('GET', '/admin/rombel-siswa/class/([0-9]*)/ay/([0-9]*)', AdminStudentclassesController::class, 'studentByClass', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // menu manage rombel siswa
 // Router::add('GET', '/admin/rombel-siswa/class/([0-9]*)', AdminStudentclassesController::class, 'studentByClass', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // menu manage rombel siswa
 Router::add('POST', '/admin/rombel-siswa', AdminStudentclassesController::class, 'createRombelSiswa', [AuthMiddleware::class,  RoleMiddleware::class . ':Admin']); // create rombel siswa
@@ -116,19 +120,30 @@ Router::add('GET', '/admin/rekap-data', ComingSoonController::class, 'rekap', [A
 #####// Guru Dashboard
 Router::add('GET', '/guru/dashboard', GuruDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
 // Coming soon
-Router::add('GET', '/guru/bahan-ajar', GuruDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
-Router::add('GET', '/guru/diskusi-materi', GuruDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
-Router::add('GET', '/guru/akses-perencanaan', GuruDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
-Router::add('GET', '/guru/daftar-asesmen', GuruDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
-Router::add('GET', '/guru/monitoring-ujian', GuruDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
-Router::add('GET', '/guru/koreksi-manual', GuruDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
-Router::add('GET', '/guru/daftar-nilai', GuruDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+Router::add('GET', '/guru/bahan-ajar', GuruDashboardController::class, 'bahanAjar', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+Router::add('GET', '/guru/diskusi-materi', GuruDashboardController::class, 'diskusiMateri', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+Router::add('GET', '/guru/akses-perencanaan', GuruDashboardController::class, 'aksesPerencanaan', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+Router::add('GET', '/guru/daftar-asesmen', GuruDashboardController::class, 'asesmen', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+Router::add('GET', '/guru/monitoring-ujian', GuruDashboardController::class, 'monitoring', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+Router::add('GET', '/guru/koreksi-manual', GuruDashboardController::class, 'koreksi', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+Router::add('GET', '/guru/daftar-nilai', GuruDashboardController::class, 'nilai', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+
+// Siswa Dashboard
+// Router::add('GET', '/siswa/dashboard', SiswaDashboardController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Siswa']); // menu manage siswa
+// Router::add('GET', '/siswa/materi', SiswaDashboardController::class, 'materi', [AuthMiddleware::class,  RoleMiddleware::class . ':Siswa']); // menu manage siswa
+// Router::add('GET', '/siswa/diskusi', SiswaDashboardController::class, 'diskusi', [AuthMiddleware::class,  RoleMiddleware::class . ':Siswa']); // menu manage siswa
+// Router::add('GET', '/siswa/assessment', SiswaDashboardController::class, 'assessment', [AuthMiddleware::class,  RoleMiddleware::class . ':Siswa']); // menu manage siswa
+// Router::add('GET', '/siswa/riwayat', SiswaDashboardController::class, 'riwayat', [AuthMiddleware::class,  RoleMiddleware::class . ':Siswa']); // menu manage siswa
+// Router::add('GET', '/siswa/nilai', SiswaDashboardController::class, 'nilai', [AuthMiddleware::class,  RoleMiddleware::class . ':Siswa']); // menu manage siswa
 
 // Bank Soal
 Router::add('GET', '/guru/bank-soal', GuruBanksoalController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
 Router::add('GET', '/guru/bank-soal/ay/([0-9]*)', GuruBanksoalController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
-Router::add('GET', '/guru/bank-soal/subject/([0-9]*)/class/([0-9]*)', GuruBanksoalController::class, 'index', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
+Router::add('GET', '/guru/bank-soal/subject/([0-9]*)/class/([0-9]*)/ay/([0-9]*)', GuruBanksoalController::class, 'getQuestionsBySubjectClassAcademicYear', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // menu manage guru
 
 
 
+
+// Create bank soal (store)
+Router::add('POST', '/guru/bank-soal/store', GuruBanksoalController::class, 'store', [AuthMiddleware::class,  RoleMiddleware::class . ':Guru']); // create bank soal
 Router::run();
