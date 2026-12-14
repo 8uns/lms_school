@@ -80,11 +80,23 @@ class AssessmentsModel
         return (bool) $stmt->fetchColumn();
     }
 
+    public function getServerUnixNow(): int
+    {
+        $stmt = $this->db->query('SELECT UNIX_TIMESTAMP(NOW())');
+        return (int) $stmt->fetchColumn();
+    }
+
     public function getByTeacher(int $teacherId, int $academicYearId = 0): array
     {
+        $tol = self::EXAM_TOLERANCE_MINUTES;
         $sql = "SELECT a.id, a.teacher_assignment_id, a.title, a.assessment_type, a.category,
                        a.start_time, a.duration_minutes, a.status,
                        DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE) AS end_time,
+                       DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE) AS tolerance_end_time,
+                       TIMESTAMPDIFF(SECOND, NOW(), a.start_time) AS seconds_until_start,
+                       TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE)) AS remaining_seconds,
+                       TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE)) AS tolerance_remaining_seconds,
+                       UNIX_TIMESTAMP(NOW()) AS server_unix_now,
                        ta.subject_id, ta.classroom_id, ta.academic_year_id,
                        s.subject_name, c.class_name, ay.year_name, ay.semester,
                        (SELECT COUNT(*) FROM assessment_items ai WHERE ai.assessment_id = a.id) AS item_count,

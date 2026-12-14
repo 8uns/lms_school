@@ -133,6 +133,7 @@ Router::add('GET', '/guru/koreksi-manual/([0-9]+)', GuruAssessmentController::cl
 Router::add('POST', '/guru/koreksi-manual/([0-9]+)', GuruAssessmentController::class, 'saveKoreksi', [AuthMiddleware::class, $guruOnly]);
 Router::add('GET', '/guru/daftar-nilai', GuruAssessmentController::class, 'nilai', [AuthMiddleware::class, $guruOnly]);
 Router::add('GET', '/guru/daftar-nilai/([0-9]+)', GuruAssessmentController::class, 'nilai', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/jawaban-siswa/([0-9]+)', GuruAssessmentController::class, 'studentAnswerDetail', [AuthMiddleware::class, $guruOnly]);
 
 // ===== Siswa Dashboard & Ujian =====
 Router::add('GET', '/siswa/dashboard', SiswaDashboardController::class, 'index', [AuthMiddleware::class, $siswaOnly]);

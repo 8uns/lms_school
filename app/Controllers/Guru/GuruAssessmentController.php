@@ -222,10 +222,18 @@ class GuruAssessmentController extends Controller
         $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId, $selectedId);
 
         $data = $this->baseData('Monitoring Ujian');
-        $data['assessments'] = array_values(array_filter(
+        $publishedAssessments = array_values(array_filter(
             $this->assessmentsModel->getByTeacher($teacherId),
             static fn ($a) => $a['status'] === 'Publish'
         ));
+        $data['assessments'] = $publishedAssessments;
+        $data['visible_assessments'] = $selectedId > 0
+            ? array_values(array_filter($publishedAssessments, static fn ($a) => (int) $a['id'] === $selectedId))
+            : $publishedAssessments;
+        $data['server_unix_now'] = !empty($publishedAssessments)
+            ? (int) ($publishedAssessments[0]['server_unix_now'] ?? time())
+            : $this->assessmentsModel->getServerUnixNow();
+        $data['tolerance_minutes'] = AssessmentsModel::EXAM_TOLERANCE_MINUTES;
         $data['selected_assessment_id'] = $selectedId;
         $data['monitoring_rows'] = $this->submissionModel->getMonitoringList($teacherId, $selectedId);
 
@@ -314,5 +322,65 @@ class GuruAssessmentController extends Controller
             : [];
 
         $this->renderDashboard('guru/daftar-nilai', $data);
+    }
+
+    public function studentAnswerDetail(string $submissionId): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $subId = (int) $submissionId;
+
+        $submission = $this->submissionModel->getByIdForTeacher($subId, $teacherId);
+        if (!$submission) {
+            http_response_code(403);
+            View::renderPage('errors/403');
+            exit;
+        }
+
+        // Pastikan status & nilai mutakhir bila waktu ujian + toleransi sudah lewat
+        $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId, (int) $submission['assessment_id']);
+        $freshSubmission = $this->submissionModel->getByIdForTeacher($subId, $teacherId);
+        if (is_array($freshSubmission)) {
+            $submission = $freshSubmission;
+        }
+
+        $items = $this->answerModel->getDetailedAnswersForReview($subId, (int) $submission['assessment_id']);
+
+        $answeredCount = 0;
+        $correctCount = 0;
+        $totalPoints = 0.0;
+        $earnedPoints = 0.0;
+        $isPg = ($submission['category'] ?? '') === 'Pilihan Ganda';
+
+        foreach ($items as $item) {
+            $maxPts = (float) ($item['points'] ?? 0);
+            $totalPoints += $maxPts;
+            $earned = (float) ($item['points_earned'] ?? 0);
+            $earnedPoints += $earned;
+
+            $ansText = trim((string) ($item['answer_text'] ?? ''));
+            if ($ansText !== '') {
+                $answeredCount++;
+            }
+            if ($isPg) {
+                $key = strtoupper(trim((string) ($item['correct_answer'] ?? '')));
+                if ($key !== '' && strtoupper($ansText) === $key) {
+                    $correctCount++;
+                }
+            }
+        }
+
+        $data = $this->baseData('Daftar Nilai', 'Detail Jawaban Siswa');
+        $data['submission'] = $submission;
+        $data['items'] = $items;
+        $data['summary'] = [
+            'total_items' => count($items),
+            'answered_count' => $answeredCount,
+            'correct_count' => $correctCount,
+            'wrong_count' => max(0, count($items) - $correctCount),
+            'total_points' => $totalPoints,
+            'earned_points' => $earnedPoints,
+        ];
+
+        $this->renderDashboard('guru/jawaban-siswa', $data);
     }
 }

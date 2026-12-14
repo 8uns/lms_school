@@ -91,12 +91,22 @@ $studentScores = is_array($data['student_scores'] ?? null) ? $data['student_scor
                                         <td class="py-3.5 px-4 text-right font-extrabold text-slate-800 dark:text-white">
                                             <?= $s['total_score'] !== null ? e(number_format((float) $s['total_score'], 2, ',', '.')) : '—' ?>
                                         </td>
-                                        <td class="py-3.5 px-4 text-right">
-                                            <?php if ($isNonPg && !empty($s['submission_id']) && in_array($st, ['Selesai', 'Sudah Dinilai'], true)): ?>
-                                                <a href="<?= e(base_url('/guru/koreksi-manual/' . (int) $s['submission_id'])) ?>"
-                                                   class="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline">
-                                                    <?= $st === 'Selesai' ? 'Koreksi' : 'Edit Nilai' ?>
-                                                </a>
+                                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                            <?php if (!empty($s['submission_id'])): ?>
+                                                <div class="inline-flex items-center gap-2">
+                                                    <a href="<?= e(base_url('/guru/jawaban-siswa/' . (int) $s['submission_id'])) ?>"
+                                                       class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-blue-600 dark:text-sky-400 bg-blue-50 dark:bg-sky-950/40 hover:bg-blue-100 dark:hover:bg-sky-950/70 transition-colors">
+                                                        <i class="ri-eye-line"></i>
+                                                        <span>Lihat Jawaban</span>
+                                                    </a>
+                                                    <?php if ($isNonPg && in_array($st, ['Selesai', 'Sudah Dinilai'], true)): ?>
+                                                        <a href="<?= e(base_url('/guru/koreksi-manual/' . (int) $s['submission_id'])) ?>"
+                                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 transition-colors">
+                                                            <i class="ri-edit-box-line"></i>
+                                                            <span><?= $st === 'Selesai' ? 'Koreksi' : 'Edit Nilai' ?></span>
+                                                        </a>
+                                                    <?php endif; ?>
+                                                </div>
                                             <?php else: ?>
                                                 <span class="text-xs text-slate-400">—</span>
                                             <?php endif; ?>
