@@ -1,0 +1,318 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers\Guru;
+
+use App\Core\Controller;
+use App\Core\Session;
+use App\Core\View;
+use App\Models\AcademicyearsModel;
+use App\Models\AssessmentItemModel;
+use App\Models\AssessmentsModel;
+use App\Models\AssessmentSubmissionModel;
+use App\Models\QuestionBankModel;
+use App\Models\StudentAnswerModel;
+use App\Services\AssessmentService;
+use Config\Sidebar;
+
+class GuruAssessmentController extends Controller
+{
+    private AssessmentsModel $assessmentsModel;
+    private AssessmentItemModel $itemModel;
+    private AssessmentSubmissionModel $submissionModel;
+    private StudentAnswerModel $answerModel;
+    private QuestionBankModel $questionBankModel;
+    private AcademicyearsModel $academicYearsModel;
+    private AssessmentService $assessmentService;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->assessmentsModel = new AssessmentsModel();
+        $this->itemModel = new AssessmentItemModel();
+        $this->submissionModel = new AssessmentSubmissionModel();
+        $this->answerModel = new StudentAnswerModel();
+        $this->questionBankModel = new QuestionBankModel();
+        $this->academicYearsModel = new AcademicyearsModel();
+        $this->assessmentService = new AssessmentService();
+    }
+
+    private function baseData(string $page, string|false $subpage = false): array
+    {
+        $role = (string) Session::get('role', '');
+        return [
+            'page' => $page,
+            'subpage' => $subpage,
+            'full_name' => (string) Session::get('full_name', ''),
+            'role' => $role,
+            'sidebar' => Sidebar::get()[$role] ?? [],
+            'activeYear' => $this->academicYearsModel->getActiveAcademicYears(),
+        ];
+    }
+
+    public function index(): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $data = $this->baseData('Daftar Asesmen');
+        $data['assessments'] = $this->assessmentsModel->getByTeacher($teacherId);
+        $data['assignments'] = $this->assessmentsModel->getTeacherAssignmentsForTeacher($teacherId);
+
+        $this->renderDashboard('guru/daftar-asesmen', $data);
+    }
+
+    public function store(): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $result = $this->assessmentService->createAssessment($teacherId, [
+            'teacher_assignment_id' => $this->request->postInt('teacher_assignment_id'),
+            'title' => $this->request->postString('title'),
+            'assessment_type' => $this->request->postString('assessment_type'),
+            'category' => $this->request->postString('category'),
+            'start_time' => $this->request->postString('start_time'),
+            'duration_minutes' => $this->request->postInt('duration_minutes'),
+        ]);
+
+        if ($result['success']) {
+            Session::setFlash('success_message', $result['message']);
+            $this->redirect('/guru/daftar-asesmen/soal/' . (int) $result['id']);
+        }
+
+        Session::setFlash('error_message', $result['message']);
+        $this->redirect('/guru/daftar-asesmen');
+    }
+
+    public function update(string $id): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $assessmentId = (int) $id;
+
+        $result = $this->assessmentService->updateAssessment($teacherId, $assessmentId, [
+            'title' => $this->request->postString('title'),
+            'assessment_type' => $this->request->postString('assessment_type'),
+            'start_time' => $this->request->postString('start_time'),
+            'duration_minutes' => $this->request->postInt('duration_minutes'),
+        ]);
+
+        Session::setFlash($result['success'] ? 'success_message' : 'error_message', $result['message']);
+        $this->redirect('/guru/daftar-asesmen');
+    }
+
+    public function publish(string $id): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $assessmentId = (int) $id;
+
+        $result = $this->assessmentService->publishAssessment($teacherId, $assessmentId);
+        Session::setFlash($result['success'] ? 'success_message' : 'error_message', $result['message']);
+        $this->redirect('/guru/daftar-asesmen/soal/' . $assessmentId);
+    }
+
+    public function delete(string $id): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $assessmentId = (int) $id;
+
+        $result = $this->assessmentService->deleteDraftAssessment($teacherId, $assessmentId);
+        Session::setFlash($result['success'] ? 'success_message' : 'error_message', $result['message']);
+        $this->redirect('/guru/daftar-asesmen');
+    }
+
+    public function manageItems(string $id): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $assessmentId = (int) $id;
+
+        $assessment = $this->assessmentsModel->getByIdForTeacher($assessmentId, $teacherId);
+        if (!$assessment) {
+            http_response_code(403);
+            View::renderPage('errors/403');
+            exit;
+        }
+
+        $data = $this->baseData('Daftar Asesmen', 'Kelola Soal Asesmen');
+        $data['assessment'] = $assessment;
+        $data['items'] = $this->itemModel->getByAssessment($assessmentId);
+        $data['available_questions'] = $assessment['status'] === 'Draft'
+            ? $this->questionBankModel->getAvailableForAssessment(
+                $teacherId,
+                (int) $assessment['subject_id'],
+                (int) $assessment['classroom_id'],
+                (int) $assessment['academic_year_id'],
+                (string) $assessment['category'],
+                $assessmentId
+            )
+            : [];
+
+        $this->renderDashboard('guru/asesmen-soal', $data);
+    }
+
+    public function addItem(string $id): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $assessmentId = (int) $id;
+        $points = (float) ($this->request->post('points', 1.0));
+        $questionIds = $this->request->post('question_ids', []);
+
+        if (!is_array($questionIds) || empty($questionIds)) {
+            $singleId = $this->request->postInt('question_id');
+            if ($singleId > 0) {
+                $questionIds = [$singleId];
+            }
+        }
+
+        if (empty($questionIds)) {
+            Session::setFlash('error_message', 'Pilih minimal satu soal dari bank soal.');
+            $this->redirect('/guru/daftar-asesmen/soal/' . $assessmentId);
+        }
+
+        $added = 0;
+        $lastError = '';
+        foreach ($questionIds as $qid) {
+            $res = $this->assessmentService->addQuestionToAssessment($teacherId, $assessmentId, (int) $qid, $points);
+            if ($res['success']) {
+                $added++;
+            } else {
+                $lastError = $res['message'];
+            }
+        }
+
+        if ($added > 0) {
+            Session::setFlash('success_message', "Berhasil menambahkan {$added} soal ke asesmen.");
+        } else {
+            Session::setFlash('error_message', $lastError !== '' ? $lastError : 'Gagal menambahkan soal.');
+        }
+
+        $this->redirect('/guru/daftar-asesmen/soal/' . $assessmentId);
+    }
+
+    public function updateItemPoints(string $id, string $itemId): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $assessmentId = (int) $id;
+        $points = (float) ($this->request->post('points', 1.0));
+
+        $res = $this->assessmentService->updateItemPoints($teacherId, $assessmentId, (int) $itemId, $points);
+        Session::setFlash($res['success'] ? 'success_message' : 'error_message', $res['message']);
+        $this->redirect('/guru/daftar-asesmen/soal/' . $assessmentId);
+    }
+
+    public function removeItem(string $id, string $itemId): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $assessmentId = (int) $id;
+
+        $res = $this->assessmentService->removeItemFromAssessment($teacherId, $assessmentId, (int) $itemId);
+        Session::setFlash($res['success'] ? 'success_message' : 'error_message', $res['message']);
+        $this->redirect('/guru/daftar-asesmen/soal/' . $assessmentId);
+    }
+
+    public function monitoring(mixed $assessmentId = 0): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $selectedId = (int) $assessmentId;
+
+        if ($selectedId > 0 && !$this->assessmentsModel->getByIdForTeacher($selectedId, $teacherId)) {
+            http_response_code(403);
+            View::renderPage('errors/403');
+            exit;
+        }
+
+        // Tutup otomatis submission siswa offline yang sudah lewat waktu + toleransi
+        $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId, $selectedId);
+
+        $data = $this->baseData('Monitoring Ujian');
+        $data['assessments'] = array_values(array_filter(
+            $this->assessmentsModel->getByTeacher($teacherId),
+            static fn ($a) => $a['status'] === 'Publish'
+        ));
+        $data['selected_assessment_id'] = $selectedId;
+        $data['monitoring_rows'] = $this->submissionModel->getMonitoringList($teacherId, $selectedId);
+
+        $this->renderDashboard('guru/monitoring-ujian', $data);
+    }
+
+    public function koreksi(mixed $submissionId = 0): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId);
+
+        $queue = $this->submissionModel->getManualGradingQueue($teacherId);
+        $selectedId = (int) $submissionId;
+        $selectedSubmission = null;
+        $answers = [];
+
+        if ($selectedId > 0) {
+            $selectedSubmission = $this->submissionModel->getByIdForTeacher($selectedId, $teacherId);
+            if (!$selectedSubmission) {
+                http_response_code(403);
+                View::renderPage('errors/403');
+                exit;
+            }
+            $answers = $this->answerModel->getDetailedAnswersForReview(
+                $selectedId,
+                (int) $selectedSubmission['assessment_id']
+            );
+        } elseif (!empty($queue)) {
+            $firstId = (int) $queue[0]['submission_id'];
+            $selectedSubmission = $this->submissionModel->getByIdForTeacher($firstId, $teacherId);
+            if ($selectedSubmission) {
+                $answers = $this->answerModel->getDetailedAnswersForReview(
+                    $firstId,
+                    (int) $selectedSubmission['assessment_id']
+                );
+            }
+        }
+
+        $data = $this->baseData('Koreksi Manual');
+        $data['queue'] = $queue;
+        $data['selected_submission'] = $selectedSubmission;
+        $data['answers'] = $answers;
+
+        $this->renderDashboard('guru/koreksi-manual', $data);
+    }
+
+    public function saveKoreksi(string $submissionId): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $subId = (int) $submissionId;
+        $points = $this->request->post('points', []);
+        $feedback = $this->request->post('feedback', []);
+
+        $res = $this->assessmentService->saveManualGrading(
+            $teacherId,
+            $subId,
+            is_array($points) ? $points : [],
+            is_array($feedback) ? $feedback : []
+        );
+
+        Session::setFlash($res['success'] ? 'success_message' : 'error_message', $res['message']);
+        $this->redirect('/guru/koreksi-manual/' . $subId);
+    }
+
+    public function nilai(mixed $assessmentId = 0): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $selectedId = (int) $assessmentId;
+
+        if ($selectedId > 0 && !$this->assessmentsModel->getByIdForTeacher($selectedId, $teacherId)) {
+            http_response_code(403);
+            View::renderPage('errors/403');
+            exit;
+        }
+
+        $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId, $selectedId);
+
+        $data = $this->baseData('Daftar Nilai');
+        $data['grade_summaries'] = $this->submissionModel->getGradeSummaryByTeacher($teacherId);
+        $data['selected_assessment_id'] = $selectedId;
+        $data['selected_assessment'] = $selectedId > 0
+            ? $this->assessmentsModel->getByIdForTeacher($selectedId, $teacherId)
+            : null;
+        $data['student_scores'] = $selectedId > 0
+            ? $this->submissionModel->getStudentScoresForAssessment($selectedId, $teacherId)
+            : [];
+
+        $this->renderDashboard('guru/daftar-nilai', $data);
+    }
+}

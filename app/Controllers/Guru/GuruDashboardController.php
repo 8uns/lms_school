@@ -7,16 +7,25 @@ namespace App\Controllers\Guru;
 use App\Core\Controller;
 use App\Core\Session;
 use App\Models\AcademicyearsModel;
+use App\Models\AssessmentsModel;
+use App\Models\AssessmentSubmissionModel;
+use App\Models\QuestionBankModel;
 use Config\Sidebar;
 
 class GuruDashboardController extends Controller
 {
     private AcademicyearsModel $academicYearsModel;
+    private AssessmentsModel $assessmentsModel;
+    private QuestionBankModel $questionBankModel;
+    private AssessmentSubmissionModel $submissionModel;
 
     public function __construct()
     {
         parent::__construct();
         $this->academicYearsModel = new AcademicyearsModel();
+        $this->assessmentsModel = new AssessmentsModel();
+        $this->questionBankModel = new QuestionBankModel();
+        $this->submissionModel = new AssessmentSubmissionModel();
     }
 
     private function baseViewData(string $page): array
@@ -34,27 +43,19 @@ class GuruDashboardController extends Controller
 
     public function index(): void
     {
-        $this->renderDashboard('guru/dashboard', $this->baseViewData('Dashboard'));
-    }
+        $teacherId = (int) Session::get('user_id', 0);
+        $data = $this->baseViewData('Dashboard');
+        $activeYearId = is_array($data['activeYear']) ? (int) $data['activeYear']['id'] : 0;
 
-    public function asesmen(): void
-    {
-        $this->renderDashboard('guru/daftar-asesmen', $this->baseViewData('Daftar Asesmen'));
-    }
+        $assignedList = $this->assessmentsModel->getTeacherAssignmentsForTeacher($teacherId, $activeYearId);
+        $data['teacherName'] = $data['full_name'];
+        $data['assignedList'] = $assignedList;
+        $data['totalAssignedClasses'] = count($assignedList);
+        $data['totalQuestions'] = $this->questionBankModel->countByTeacher($teacherId, $activeYearId);
+        $data['totalTeachingMaterials'] = 0;
+        $data['totalPendingGrading'] = $this->submissionModel->countPendingGradingForTeacher($teacherId);
 
-    public function monitoring(): void
-    {
-        $this->renderDashboard('guru/monitoring-ujian', $this->baseViewData('Monitoring Ujian'));
-    }
-
-    public function koreksi(): void
-    {
-        $this->renderDashboard('guru/koreksi-manual', $this->baseViewData('Koreksi Manual'));
-    }
-
-    public function nilai(): void
-    {
-        $this->renderDashboard('guru/daftar-nilai', $this->baseViewData('Daftar Nilai'));
+        $this->renderDashboard('guru/dashboard', $data);
     }
 
     public function bahanAjar(): void

@@ -16,6 +16,26 @@ class QuestionBankModel
         $this->db = Database::getConnection();
     }
 
+    public function countByTeacher(int $teacherId, int $academicYearId = 0): int
+    {
+        if ($teacherId <= 0) {
+            return 0;
+        }
+        if ($academicYearId > 0) {
+            $stmt = $this->db->prepare(
+                'SELECT COUNT(*) AS total FROM question_bank WHERE teacher_id = ? AND academic_year_id = ? AND is_deleted = 0'
+            );
+            $stmt->execute([$teacherId, $academicYearId]);
+        } else {
+            $stmt = $this->db->prepare(
+                'SELECT COUNT(*) AS total FROM question_bank WHERE teacher_id = ? AND is_deleted = 0'
+            );
+            $stmt->execute([$teacherId]);
+        }
+        $row = $stmt->fetch();
+        return (int) ($row['total'] ?? 0);
+    }
+
     public function getTeacherQuestionStatsByAcademicYear(int $academicYearId, ?int $teacherId = null): array
     {
         $teacherId ??= (int) Session::get('user_id', 0);
@@ -102,10 +122,20 @@ class QuestionBankModel
         }
 
         $stmt = $this->db->prepare(
-            'SELECT qb.id, qb.question_text, qb.question_type,
+            "SELECT qb.id, qb.question_text, qb.question_type,
                     qo.option_a, qo.option_b, qo.option_c, qo.option_d, qo.option_e,
                     qo.correct_answer,
-                    s.subject_name, c.class_name, ay.year_name, ay.semester
+                    s.subject_name, c.class_name, ay.year_name, ay.semester,
+                    (
+                        EXISTS(
+                            SELECT 1 FROM assessment_items ai
+                            JOIN assessments a ON a.id = ai.assessment_id
+                            WHERE ai.question_id = qb.id AND a.status = 'Publish'
+                        )
+                        OR EXISTS(
+                            SELECT 1 FROM student_answers sa WHERE sa.question_id = qb.id
+                        )
+                    ) AS is_locked
              FROM question_bank qb
              LEFT JOIN question_options qo ON qo.question_id = qb.id
              JOIN subjects s ON s.id = qb.subject_id AND s.is_deleted = 0
@@ -116,9 +146,83 @@ class QuestionBankModel
                AND qb.academic_year_id = ?
                AND qb.teacher_id = ?
                AND qb.is_deleted = 0
-             ORDER BY qb.id ASC'
+             ORDER BY qb.id ASC"
         );
         $stmt->execute([$subjectId, $classroomId, $academicYearId, $teacherId]);
+        return $stmt->fetchAll();
+    }
+
+    public function getByIdForTeacher(int $questionId, int $teacherId): array|false
+    {
+        $stmt = $this->db->prepare(
+            "SELECT qb.*, qo.option_a, qo.option_b, qo.option_c, qo.option_d, qo.option_e, qo.correct_answer,
+                    (
+                        EXISTS(
+                            SELECT 1 FROM assessment_items ai
+                            JOIN assessments a ON a.id = ai.assessment_id
+                            WHERE ai.question_id = qb.id AND a.status = 'Publish'
+                        )
+                        OR EXISTS(
+                            SELECT 1 FROM student_answers sa WHERE sa.question_id = qb.id
+                        )
+                    ) AS is_locked
+             FROM question_bank qb
+             LEFT JOIN question_options qo ON qo.question_id = qb.id
+             WHERE qb.id = ? AND qb.teacher_id = ? AND qb.is_deleted = 0
+             LIMIT 1"
+        );
+        $stmt->execute([$questionId, $teacherId]);
+        return $stmt->fetch();
+    }
+
+    public function isQuestionLocked(int $questionId): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT (
+                EXISTS(
+                    SELECT 1 FROM assessment_items ai
+                    JOIN assessments a ON a.id = ai.assessment_id
+                    WHERE ai.question_id = ? AND a.status = 'Publish'
+                )
+                OR EXISTS(
+                    SELECT 1 FROM student_answers sa WHERE sa.question_id = ?
+                )
+            ) AS locked"
+        );
+        $stmt->execute([$questionId, $questionId]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Mengambil soal bank milik guru yang sesuai kategori & mapel dan belum masuk ke asesmen ini.
+     */
+    public function getAvailableForAssessment(
+        int $teacherId,
+        int $subjectId,
+        int $classroomId,
+        int $academicYearId,
+        string $category,
+        int $assessmentId
+    ): array {
+        $stmt = $this->db->prepare(
+            'SELECT qb.id, qb.question_text, qb.question_type, qb.classroom_id, qb.academic_year_id,
+                    qo.correct_answer, c.class_name, ay.year_name, ay.semester
+             FROM question_bank qb
+             LEFT JOIN question_options qo ON qo.question_id = qb.id
+             LEFT JOIN classrooms c ON c.id = qb.classroom_id
+             LEFT JOIN academic_years ay ON ay.id = qb.academic_year_id
+             WHERE qb.teacher_id = ?
+               AND qb.subject_id = ?
+               AND qb.question_type = ?
+               AND qb.is_deleted = 0
+               AND NOT EXISTS (
+                   SELECT 1 FROM assessment_items ai
+                   WHERE ai.assessment_id = ? AND ai.question_id = qb.id
+               )
+             ORDER BY (qb.academic_year_id = ? AND qb.classroom_id = ?) DESC, qb.id DESC
+             LIMIT 200'
+        );
+        $stmt->execute([$teacherId, $subjectId, $category, $assessmentId, $academicYearId, $classroomId]);
         return $stmt->fetchAll();
     }
 
@@ -165,6 +269,97 @@ class QuestionBankModel
                 $this->db->rollBack();
             }
             error_log('QuestionBankModel::createQuestion gagal: ' . $e->getCode());
+            return false;
+        }
+    }
+
+    public function updateQuestion(int $questionId, int $teacherId, array $data): bool
+    {
+        try {
+            $this->db->beginTransaction();
+
+            $stmt = $this->db->prepare(
+                'UPDATE question_bank
+                 SET question_text = ?, question_type = ?
+                 WHERE id = ? AND teacher_id = ? AND is_deleted = 0'
+            );
+            $stmt->execute([
+                (string) $data['question_text'],
+                (string) $data['question_type'],
+                $questionId,
+                $teacherId,
+            ]);
+
+            if ($data['question_type'] === 'Pilihan Ganda') {
+                $optStmt = $this->db->prepare(
+                    'INSERT INTO question_options (question_id, option_a, option_b, option_c, option_d, option_e, correct_answer)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE
+                        option_a = VALUES(option_a),
+                        option_b = VALUES(option_b),
+                        option_c = VALUES(option_c),
+                        option_d = VALUES(option_d),
+                        option_e = VALUES(option_e),
+                        correct_answer = VALUES(correct_answer)'
+                );
+                $optStmt->execute([
+                    $questionId,
+                    $data['option_a'],
+                    $data['option_b'],
+                    $data['option_c'],
+                    $data['option_d'],
+                    $data['option_e'] !== '' ? $data['option_e'] : null,
+                    $data['correct_answer'],
+                ]);
+            } else {
+                $delOpt = $this->db->prepare('DELETE FROM question_options WHERE question_id = ?');
+                $delOpt->execute([$questionId]);
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (\PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('QuestionBankModel::updateQuestion gagal: ' . $e->getCode());
+            return false;
+        }
+    }
+
+    public function duplicateQuestion(int $questionId, int $teacherId): bool
+    {
+        $orig = $this->getByIdForTeacher($questionId, $teacherId);
+        if (!$orig) {
+            return false;
+        }
+
+        return $this->createQuestion([
+            'subject_id' => (int) $orig['subject_id'],
+            'teacher_id' => $teacherId,
+            'classroom_id' => (int) $orig['classroom_id'],
+            'academic_year_id' => (int) $orig['academic_year_id'],
+            'question_type' => (string) $orig['question_type'],
+            'question_text' => (string) $orig['question_text'] . ' (Salinan)',
+            'option_a' => (string) ($orig['option_a'] ?? ''),
+            'option_b' => (string) ($orig['option_b'] ?? ''),
+            'option_c' => (string) ($orig['option_c'] ?? ''),
+            'option_d' => (string) ($orig['option_d'] ?? ''),
+            'option_e' => (string) ($orig['option_e'] ?? ''),
+            'correct_answer' => (string) ($orig['correct_answer'] ?? 'A'),
+        ]);
+    }
+
+    public function deleteQuestion(int $questionId, int $teacherId): bool
+    {
+        try {
+            $stmt = $this->db->prepare(
+                'UPDATE question_bank SET is_deleted = 1 WHERE id = ? AND teacher_id = ? AND is_deleted = 0'
+            );
+            $stmt->execute([$questionId, $teacherId]);
+            return $stmt->rowCount() > 0;
+        } catch (\PDOException $e) {
+            error_log('QuestionBankModel::deleteQuestion gagal: ' . $e->getCode());
             return false;
         }
     }

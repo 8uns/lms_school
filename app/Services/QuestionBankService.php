@@ -49,39 +49,24 @@ class QuestionBankService
     }
 
     /**
-     * Memvalidasi kepemilikan penugasan guru dan menyimpan butir soal baru ke bank soal.
+     * Validasi bersama untuk isi soal & opsi Pilihan Ganda.
      *
-     * @return array{success: bool, message: string}
+     * @return array{valid: bool, message: string, payload?: array}
      */
-    public function storeQuestion(int $teacherId, array $input): array
+    private function validateQuestionContent(array $input): array
     {
-        $subjectId = (int) ($input['subject_id'] ?? 0);
-        $classroomId = (int) ($input['classroom_id'] ?? 0);
-        $academicYearId = (int) ($input['academic_year_id'] ?? 0);
         $questionType = trim((string) ($input['question_type'] ?? ''));
         $questionText = trim((string) ($input['question_text'] ?? ''));
 
-        if ($subjectId <= 0 || $classroomId <= 0 || $academicYearId <= 0) {
-            return ['success' => false, 'message' => 'Parameter mapel, kelas, atau tahun ajaran tidak valid.'];
-        }
-
-        if (!$this->teacherOwnsAssignment($teacherId, $subjectId, $classroomId, $academicYearId)) {
-            return ['success' => false, 'message' => 'Anda tidak memiliki penugasan untuk kelas dan mata pelajaran tersebut.'];
-        }
-
         if (!in_array($questionType, self::ALLOWED_TYPES, true)) {
-            return ['success' => false, 'message' => 'Tipe soal tidak valid.'];
+            return ['valid' => false, 'message' => 'Tipe soal tidak valid.'];
         }
 
         if ($questionText === '') {
-            return ['success' => false, 'message' => 'Teks pertanyaan wajib diisi.'];
+            return ['valid' => false, 'message' => 'Teks pertanyaan wajib diisi.'];
         }
 
         $payload = [
-            'subject_id' => $subjectId,
-            'teacher_id' => $teacherId,
-            'classroom_id' => $classroomId,
-            'academic_year_id' => $academicYearId,
             'question_type' => $questionType,
             'question_text' => $questionText,
         ];
@@ -95,13 +80,13 @@ class QuestionBankService
             $correct = strtoupper(trim((string) ($input['correct_answer'] ?? '')));
 
             if ($optA === '' || $optB === '' || $optC === '' || $optD === '') {
-                return ['success' => false, 'message' => 'Opsi jawaban A, B, C, dan D wajib diisi untuk soal Pilihan Ganda.'];
+                return ['valid' => false, 'message' => 'Opsi jawaban A, B, C, dan D wajib diisi untuk soal Pilihan Ganda.'];
             }
             if (!in_array($correct, self::ALLOWED_ANSWERS, true)) {
-                return ['success' => false, 'message' => 'Kunci jawaban harus berupa huruf A sampai E.'];
+                return ['valid' => false, 'message' => 'Kunci jawaban harus berupa huruf A sampai E.'];
             }
             if ($correct === 'E' && $optE === '') {
-                return ['success' => false, 'message' => 'Opsi E harus diisi jika kunci jawaban adalah E.'];
+                return ['valid' => false, 'message' => 'Opsi E harus diisi jika kunci jawaban adalah E.'];
             }
 
             $payload['option_a'] = $optA;
@@ -112,10 +97,102 @@ class QuestionBankService
             $payload['correct_answer'] = $correct;
         }
 
+        return ['valid' => true, 'message' => '', 'payload' => $payload];
+    }
+
+    public function storeQuestion(int $teacherId, array $input): array
+    {
+        $subjectId = (int) ($input['subject_id'] ?? 0);
+        $classroomId = (int) ($input['classroom_id'] ?? 0);
+        $academicYearId = (int) ($input['academic_year_id'] ?? 0);
+
+        if ($subjectId <= 0 || $classroomId <= 0 || $academicYearId <= 0) {
+            return ['success' => false, 'message' => 'Parameter mapel, kelas, atau tahun ajaran tidak valid.'];
+        }
+
+        if (!$this->teacherOwnsAssignment($teacherId, $subjectId, $classroomId, $academicYearId)) {
+            return ['success' => false, 'message' => 'Anda tidak memiliki penugasan untuk kelas dan mata pelajaran tersebut.'];
+        }
+
+        $validation = $this->validateQuestionContent($input);
+        if (!$validation['valid']) {
+            return ['success' => false, 'message' => $validation['message']];
+        }
+
+        $payload = array_merge($validation['payload'], [
+            'subject_id' => $subjectId,
+            'teacher_id' => $teacherId,
+            'classroom_id' => $classroomId,
+            'academic_year_id' => $academicYearId,
+        ]);
+
         if ($this->questionBankModel->createQuestion($payload)) {
             return ['success' => true, 'message' => 'Butir soal berhasil ditambahkan ke bank soal.'];
         }
 
         return ['success' => false, 'message' => 'Gagal menyimpan butir soal. Silakan coba lagi.'];
+    }
+
+    public function updateQuestion(int $teacherId, int $questionId, array $input): array
+    {
+        $existing = $this->questionBankModel->getByIdForTeacher($questionId, $teacherId);
+        if (!$existing) {
+            return ['success' => false, 'message' => 'Soal tidak ditemukan atau bukan milik Anda.', 'question' => null];
+        }
+
+        if ((int) ($existing['is_locked'] ?? 0) === 1) {
+            return [
+                'success' => false,
+                'message' => 'Soal sudah dipakai di asesmen yang dipublikasikan atau memiliki jawaban siswa sehingga tidak boleh diubah. Gunakan tombol Salin untuk membuat soal baru.',
+                'question' => $existing,
+            ];
+        }
+
+        $validation = $this->validateQuestionContent($input);
+        if (!$validation['valid']) {
+            return ['success' => false, 'message' => $validation['message'], 'question' => $existing];
+        }
+
+        if ($this->questionBankModel->updateQuestion($questionId, $teacherId, $validation['payload'])) {
+            return ['success' => true, 'message' => 'Butir soal berhasil diperbarui.', 'question' => $existing];
+        }
+
+        return ['success' => false, 'message' => 'Gagal memperbarui butir soal.', 'question' => $existing];
+    }
+
+    public function duplicateQuestion(int $teacherId, int $questionId): array
+    {
+        $existing = $this->questionBankModel->getByIdForTeacher($questionId, $teacherId);
+        if (!$existing) {
+            return ['success' => false, 'message' => 'Soal tidak ditemukan atau bukan milik Anda.', 'question' => null];
+        }
+
+        if ($this->questionBankModel->duplicateQuestion($questionId, $teacherId)) {
+            return ['success' => true, 'message' => 'Soal berhasil disalin sebagai butir soal baru.', 'question' => $existing];
+        }
+
+        return ['success' => false, 'message' => 'Gagal menyalin soal.', 'question' => $existing];
+    }
+
+    public function deleteQuestion(int $teacherId, int $questionId): array
+    {
+        $existing = $this->questionBankModel->getByIdForTeacher($questionId, $teacherId);
+        if (!$existing) {
+            return ['success' => false, 'message' => 'Soal tidak ditemukan atau bukan milik Anda.', 'question' => null];
+        }
+
+        if ((int) ($existing['is_locked'] ?? 0) === 1) {
+            return [
+                'success' => false,
+                'message' => 'Soal sudah dipakai di asesmen yang dipublikasikan atau memiliki jawaban siswa sehingga tidak dapat dihapus.',
+                'question' => $existing,
+            ];
+        }
+
+        if ($this->questionBankModel->deleteQuestion($questionId, $teacherId)) {
+            return ['success' => true, 'message' => 'Butir soal berhasil dihapus.', 'question' => $existing];
+        }
+
+        return ['success' => false, 'message' => 'Gagal menghapus butir soal.', 'question' => $existing];
     }
 }

@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers\Siswa;
+
+use App\Core\Controller;
+use App\Core\Response;
+use App\Core\Session;
+use App\Models\AcademicyearsModel;
+use App\Services\ExamService;
+use Config\Sidebar;
+
+class SiswaExamController extends Controller
+{
+    private ExamService $examService;
+    private AcademicyearsModel $academicYearsModel;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->examService = new ExamService();
+        $this->academicYearsModel = new AcademicyearsModel();
+    }
+
+    private function baseViewData(string $page): array
+    {
+        $role = (string) Session::get('role', '');
+        $activeYear = $this->academicYearsModel->getActiveAcademicYears();
+        return [
+            'page' => $page,
+            'subpage' => false,
+            'full_name' => (string) Session::get('full_name', ''),
+            'role' => $role,
+            'sidebar' => Sidebar::get()[$role] ?? [],
+            'activeYear' => is_array($activeYear) ? $activeYear : null,
+        ];
+    }
+
+    public function index(): void
+    {
+        $data = $this->baseViewData('Daftar Ujian Aktif');
+        $studentId = (int) Session::get('user_id', 0);
+        $activeYearId = is_array($data['activeYear']) ? (int) $data['activeYear']['id'] : 0;
+
+        $data['assessments'] = $this->examService->getAvailableAssessmentsForStudent($studentId, $activeYearId);
+
+        $this->renderDashboard('siswa/assessment', $data);
+    }
+
+    public function take(string $assessmentId): void
+    {
+        $studentId = (int) Session::get('user_id', 0);
+        $result = $this->examService->openExamForStudent((int) $assessmentId, $studentId);
+
+        if (!$result['ok']) {
+            Session::setFlash('error_message', $result['error'] ?? 'Tidak dapat membuka lembar ujian.');
+            $this->redirect('/siswa/assessment');
+        }
+
+        $data = [
+            'full_name' => (string) Session::get('full_name', ''),
+            'assessment' => $result['assessment'],
+            'submission' => $result['submission'],
+            'questions' => $result['questions'],
+            'answers' => $result['answers'],
+        ];
+
+        $this->renderPage('siswa/kerjakan-ujian', $data);
+    }
+
+    public function saveAnswer(string $assessmentId): void
+    {
+        $studentId = (int) Session::get('user_id', 0);
+        // Tutup kunci sesi secepat mungkin agar request paralel dari siswa yang sama tidak saling mengunci (AGENTS.md §8)
+        Session::writeClose();
+
+        $questionId = $this->request->postInt('question_id', 0);
+        $answerText = (string) $this->request->post('answer_text', '');
+
+        $contentType = (string) ($_SERVER['CONTENT_TYPE'] ?? '');
+        if ($questionId <= 0 && str_contains(strtolower($contentType), 'application/json')) {
+            $raw = file_get_contents('php://input');
+            if (is_string($raw) && $raw !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    $questionId = isset($decoded['question_id']) && is_numeric($decoded['question_id'])
+                        ? (int) $decoded['question_id']
+                        : 0;
+                    $answerText = isset($decoded['answer_text']) && is_string($decoded['answer_text'])
+                        ? $decoded['answer_text']
+                        : '';
+                }
+            }
+        }
+
+        $result = $this->examService->saveStudentAnswer(
+            (int) $assessmentId,
+            $studentId,
+            $questionId,
+            $answerText
+        );
+
+        Response::json(
+            [
+                'ok' => $result['ok'],
+                'message' => $result['message'],
+            ],
+            (int) ($result['status'] ?? 200)
+        );
+    }
+
+    public function submit(string $assessmentId): void
+    {
+        $studentId = (int) Session::get('user_id', 0);
+
+        if ($this->request->isAjax()) {
+            Session::writeClose();
+            $result = $this->examService->submitExam((int) $assessmentId, $studentId);
+            Response::json(
+                [
+                    'ok' => $result['ok'],
+                    'message' => $result['message'],
+                    'redirect' => base_url('/siswa/riwayat'),
+                ],
+                $result['ok'] ? 200 : 400
+            );
+        }
+
+        $result = $this->examService->submitExam((int) $assessmentId, $studentId);
+        Session::setFlash($result['ok'] ? 'success_message' : 'error_message', $result['message']);
+        $this->redirect('/siswa/riwayat');
+    }
+
+    public function riwayat(): void
+    {
+        $data = $this->baseViewData('Riwayat Ujian');
+        $studentId = (int) Session::get('user_id', 0);
+
+        $data['history'] = $this->examService->getStudentHistoryWithVisibility($studentId);
+
+        $this->renderDashboard('siswa/riwayat', $data);
+    }
+
+    public function nilai(): void
+    {
+        $data = $this->baseViewData('Lihat Nilai');
+        $studentId = (int) Session::get('user_id', 0);
+
+        $history = $this->examService->getStudentHistoryWithVisibility($studentId);
+        $grades = array_values(array_filter(
+            $history,
+            static fn (array $row): bool => !empty($row['can_view_result'])
+        ));
+
+        $pgScores = [];
+        $nonPgScores = [];
+        $allScores = [];
+        foreach ($grades as $g) {
+            if ($g['total_score'] === null) {
+                continue;
+            }
+            $val = (float) $g['total_score'];
+            $allScores[] = $val;
+            if (($g['category'] ?? '') === 'Pilihan Ganda') {
+                $pgScores[] = $val;
+            } else {
+                $nonPgScores[] = $val;
+            }
+        }
+
+        $data['grades'] = $grades;
+        $data['pgAvg'] = !empty($pgScores) ? round(array_sum($pgScores) / count($pgScores), 2) : null;
+        $data['pgCount'] = count($pgScores);
+        $data['nonPgAvg'] = !empty($nonPgScores) ? round(array_sum($nonPgScores) / count($nonPgScores), 2) : null;
+        $data['nonPgCount'] = count($nonPgScores);
+        $data['overallAvg'] = !empty($allScores) ? round(array_sum($allScores) / count($allScores), 2) : null;
+        $data['overallCount'] = count($allScores);
+
+        $this->renderDashboard('siswa/nilai', $data);
+    }
+
+    public function resultDetail(string $submissionId): void
+    {
+        $studentId = (int) Session::get('user_id', 0);
+        $result = $this->examService->getStudentResultDetail((int) $submissionId, $studentId);
+
+        if (!$result['ok']) {
+            Session::setFlash('error_message', $result['error'] ?? 'Hasil ujian belum dapat diakses.');
+            $this->redirect('/siswa/riwayat');
+        }
+
+        $data = $this->baseViewData('Detail Hasil Ujian');
+        $data['submission'] = $result['submission'];
+        $data['items'] = $result['items'];
+
+        $this->renderDashboard('siswa/hasil-ujian', $data);
+    }
+}

@@ -1,74 +1,287 @@
 <?php
 
 /** @var array $data */
-$fullName = htmlspecialchars($full_name ?? 'Guru');
-$page = htmlspecialchars($page ?? 'Daftar Asesmen');
-$subpage = htmlspecialchars($subpage ?? '');
+$assessments = is_array($data['assessments'] ?? null) ? $data['assessments'] : [];
+$assignments = is_array($data['assignments'] ?? null) ? $data['assignments'] : [];
+$totalAsesmen = count($assessments);
+$totalPublish = count(array_filter($assessments, static fn ($a) => ($a['status'] ?? '') === 'Publish'));
+$totalDraft = $totalAsesmen - $totalPublish;
 ?>
 
 <!-- main start -->
-<main class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+<main
+    class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300"
+    x-data="{
+        search: '',
+        filterStatus: '',
+        modaladd: false,
+        modaledit: false,
+        modaldel: false,
+        editData: { id: '', title: '', assessment_type: 'Formatif', start_time: '', duration_minutes: 60 },
+        delData: { id: '', title: '' },
+        openEdit(item) {
+            this.editData = {
+                id: item.id,
+                title: item.title,
+                assessment_type: item.assessment_type || 'Formatif',
+                start_time: (item.start_time || '').replace(' ', 'T').slice(0, 16),
+                duration_minutes: item.duration_minutes || 60
+            };
+            this.modaledit = true;
+        }
+    }"
+    @keydown.window.escape="modaladd = false; modaledit = false; modaldel = false">
+
     <div class="p-4 sm:p-6 lg:p-8 space-y-6">
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-white">Daftar Asesmen</h1>
-                <p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500">
-                    Jadwal & status ujian untuk kelas yang Anda ampu · <?= e($data['activeYear']['year_name'] ?? '—') ?>
-                </p>
+        <!-- STATS CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 p-5 flex items-center justify-between shadow-xs">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Asesmen</span>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white mt-1"><?= $totalAsesmen ?></h3>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-sky-950/40 text-blue-600 dark:text-sky-400 flex items-center justify-center">
+                    <i class="ri-file-list-3-line text-2xl"></i>
+                </div>
             </div>
-            <a href="<?= e(base_url('/guru/dashboard')) ?>" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 transition-all shadow-sm">
-                <i class="ri-arrow-left-line text-base"></i>
-                <span>Kembali</span>
-            </a>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 p-5 flex items-center justify-between shadow-xs">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Sudah Publish</span>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1"><?= $totalPublish ?></h3>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <i class="ri-checkbox-circle-line text-2xl"></i>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 p-5 flex items-center justify-between shadow-xs">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Draft</span>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1"><?= $totalDraft ?></h3>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                    <i class="ri-draft-line text-2xl"></i>
+                </div>
+            </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:gap-5">
-            <?php if (empty($assessments)): ?>
-                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs p-10 text-center">
-                    <p class="text-slate-400 dark:text-slate-500">Belum ada asesmen yang diampu.</p>
-                    <p class="text-xs text-slate-300 dark:text-slate-600 mt-1">Buat asesmen dari menu Bank Soal.</p>
+        <!-- HEADER & FILTER -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-700/60 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 dark:text-white">Daftar Asesmen Semester Aktif</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        <?= e(($data['activeYear']['year_name'] ?? '-') . ' - ' . ($data['activeYear']['semester'] ?? '')) ?> (Waktu WIT)
+                    </p>
                 </div>
-            <?php else: ?>
-                <?php foreach ($assessments as $a): ?>
-                    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs transition-all hover:shadow-md hover:-translate-y-0.5">
-                        <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-700/60">
-                            <div class="flex items-start gap-4">
-                                <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-sky-950/40 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                                    <i class="ri-flag-line text-2xl"></i>
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+                    <select x-model="filterStatus" class="w-full sm:w-36 px-3 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                        <option value="">Semua Status</option>
+                        <option value="Draft">Draft</option>
+                        <option value="Publish">Publish</option>
+                    </select>
+                    <div class="relative w-full sm:w-56">
+                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" x-model="search" placeholder="Cari asesmen..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    </div>
+                    <button type="button" @click="modaladd = true" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-900 via-blue-700 to-sky-500 hover:from-blue-950 hover:via-blue-800 hover:to-sky-600 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer shrink-0">
+                        <i class="ri-add-line text-base"></i>
+                        <span>Buat Asesmen</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-4">
+                <?php if (empty($assessments)): ?>
+                    <div class="text-center py-12 text-slate-400 dark:text-slate-500">
+                        <i class="ri-inbox-line text-4xl block mb-2 opacity-60"></i>
+                        <p class="text-sm font-medium">Belum ada asesmen dibuat pada semester aktif.</p>
+                        <p class="text-xs mt-1">Klik tombol "Buat Asesmen" untuk menjadwalkan ujian baru.</p>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($assessments as $a): ?>
+                        <?php
+                        $isDraft = ($a['status'] ?? 'Draft') === 'Draft';
+                        $searchStr = mb_strtolower(($a['title'] ?? '') . ' ' . ($a['subject_name'] ?? '') . ' ' . ($a['class_name'] ?? '') . ' ' . ($a['category'] ?? ''), 'UTF-8');
+                        ?>
+                        <div
+                            x-show="(search === '' || <?= js_attr($searchStr) ?>.includes(search.toLowerCase())) && (filterStatus === '' || <?= js_attr((string) $a['status']) ?> === filterStatus)"
+                            class="bg-slate-50/60 dark:bg-slate-700/30 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-5 transition-all hover:border-blue-300 dark:hover:border-sky-700">
+                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                <div class="space-y-1.5 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold <?= $isDraft ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400' ?>">
+                                            <?= e($a['status']) ?>
+                                        </span>
+                                        <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-blue-50 dark:bg-sky-950/40 text-blue-600 dark:text-sky-400">
+                                            <?= e($a['category']) ?>
+                                        </span>
+                                        <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                            <?= e($a['assessment_type']) ?>
+                                        </span>
+                                    </div>
+                                    <h5 class="text-base font-bold text-slate-800 dark:text-white"><?= e($a['title']) ?></h5>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                                        <?= e($a['subject_name']) ?> · Kelas <strong><?= e($a['class_name']) ?></strong>
+                                        · <strong><?= (int) $a['item_count'] ?></strong> soal
+                                        · <strong><?= (int) $a['duration_minutes'] ?></strong> menit
+                                    </p>
+                                    <p class="text-xs text-slate-400 dark:text-slate-400">
+                                        <i class="ri-calendar-schedule-line"></i>
+                                        Mulai: <span class="font-semibold text-slate-600 dark:text-slate-300"><?= e($a['start_time'] ?? '-') ?></span>
+                                        — Selesai: <span class="font-semibold text-slate-600 dark:text-slate-300"><?= e($a['end_time'] ?? '-') ?> WIT</span>
+                                    </p>
                                 </div>
-                                <div class="flex-1 min-w-0">
-                                    <h6 class="text-base font-bold text-slate-800 dark:text-white truncate"><?= htmlspecialchars($a['title'] ?? 'Judul asesmen') ?></h6>
-                                    <p class="text-xs text-slate-400"><?= htmlspecialchars($a['classroom'] ?? 'Kelas') ?> · <?= htmlspecialchars($a['subject'] ?? 'Mapel') ?> · <?= htmlspecialchars($a['type'] ?? 'Asesmen') ?></p>
+
+                                <div class="flex items-center gap-2 flex-wrap shrink-0">
+                                    <a href="<?= e(base_url('/guru/daftar-asesmen/soal/' . (int) $a['id'])) ?>" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 inline-flex items-center gap-1.5 shadow-xs">
+                                        <i class="ri-list-check-2"></i>
+                                        <span><?= $isDraft ? 'Kelola Soal & Publish' : 'Lihat Soal' ?></span>
+                                    </a>
+
+                                    <?php if ($isDraft): ?>
+                                        <button type="button" @click="openEdit(<?= js_attr(['id' => (string) $a['id'], 'title' => (string) $a['title'], 'assessment_type' => (string) $a['assessment_type'], 'start_time' => (string) $a['start_time'], 'duration_minutes' => (int) $a['duration_minutes']]) ?>)" class="px-3 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 cursor-pointer inline-flex items-center gap-1">
+                                            <i class="ri-edit-line"></i> Ubah
+                                        </button>
+                                        <button type="button" @click="delData = <?= js_attr(['id' => (string) $a['id'], 'title' => (string) $a['title']]) ?>; modaldel = true" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 cursor-pointer inline-flex items-center gap-1">
+                                            <i class="ri-delete-bin-line"></i> Hapus
+                                        </button>
+                                    <?php else: ?>
+                                        <a href="<?= e(base_url('/guru/monitoring-ujian/' . (int) $a['id'])) ?>" class="px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 inline-flex items-center gap-1">
+                                            <i class="ri-live-line"></i> Monitoring (<?= (int) $a['submission_count'] ?>)
+                                        </a>
+                                        <a href="<?= e(base_url('/guru/daftar-nilai/' . (int) $a['id'])) ?>" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-200/70 dark:bg-slate-700 hover:bg-slate-200 inline-flex items-center gap-1">
+                                            <i class="ri-file-chart-line"></i> Nilai
+                                        </a>
+                                    <?php endif; ?>
                                 </div>
-                                <span class="px-3 py-1.5 rounded-full text-xs font-bold <?= $a['status'] === 'Publish' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' ?>">
-                                    <?= htmlspecialchars($a['status'] ?? '—') ?>
-                                </span>
                             </div>
                         </div>
-                        <div class="p-5 sm:p-6">
-                            <div class="grid grid-cols-2 gap-4 text-sm">
-                                <div>
-                                    <p class="text-[11px] text-slate-400">Mulai</p>
-                                    <p class="font-semibold text-slate-700 dark:text-slate-300"><?= htmlspecialchars($a['start'] ?? '—') ?></p>
-                                </div>
-                                <div>
-                                    <p class="text-[11px] text-slate-400">Selesai</p>
-                                    <p class="font-semibold text-slate-700 dark:text-slate-300"><?= htmlspecialchars($a['end'] ?? '—') ?></p>
-                                </div>
-                            </div>
-                            <div class="mt-4 flex gap-3">
-                                <a href="<?= base_url('/guru/daftar-asesmen/view/' . $a['id']) ?>" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 transition-all shadow-sm">
-                                    <i class="ri-eye-line mr-2"></i>Lihat
-                                </a>
-                                <a href="<?= e(base_url('/guru/daftar-asesmen/soal/' . (int) $a['id'])) ?>" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 dark:text-white bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-all">
-                                    <i class="ri-code-line mr-2"></i>Soal
-                                </a>
-                            </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL BUAT ASESMEN -->
+    <div x-show="modaladd" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
+        <form action="<?= e(base_url('/guru/daftar-asesmen/store')) ?>" method="POST" class="w-full max-w-lg" @click.away="modaladd = false">
+            <?= csrf_field() ?>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700">
+                <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700 mb-5">
+                    <h6 class="font-bold text-base sm:text-lg text-slate-800 dark:text-white">Buat Asesmen Baru</h6>
+                    <button type="button" @click="modaladd = false" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-400 hover:text-slate-600 cursor-pointer"><i class="ri-close-line text-lg"></i></button>
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Penugasan (Mapel &amp; Kelas)</label>
+                        <select required name="teacher_assignment_id" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                            <option value="">-- Pilih Mapel &amp; Kelas --</option>
+                            <?php foreach ($assignments as $asg): ?>
+                                <option value="<?= (int) $asg['id'] ?>"><?= e($asg['subject_name'] . ' — Kelas ' . $asg['class_name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Judul Asesmen</label>
+                        <input required type="text" name="title" placeholder="Contoh: Ulangan Harian Bab 1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tipe Asesmen</label>
+                            <select required name="assessment_type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                                <option value="Awal">Awal</option>
+                                <option value="Formatif" selected>Formatif</option>
+                                <option value="Sumatif">Sumatif</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Kategori Soal</label>
+                            <select required name="category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                                <option value="Pilihan Ganda">Pilihan Ganda</option>
+                                <option value="Esai">Esai</option>
+                                <option value="Portofolio">Portofolio</option>
+                                <option value="Proyek">Proyek</option>
+                            </select>
                         </div>
                     </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Waktu Mulai (WIT)</label>
+                            <input required type="datetime-local" name="start_time" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Durasi (Menit)</label>
+                            <input required type="number" min="1" max="1440" value="60" name="duration_minutes" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-900 via-blue-700 to-sky-500 text-white font-bold text-sm cursor-pointer">
+                    Simpan Draft &amp; Pilih Soal
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- MODAL EDIT DRAFT ASESMEN -->
+    <div x-show="modaledit" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <form :action="'<?= e(base_url('/guru/daftar-asesmen/update')) ?>/' + editData.id" method="POST" class="w-full max-w-lg" @click.away="modaledit = false">
+            <?= csrf_field() ?>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700">
+                <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700 mb-5">
+                    <h6 class="font-bold text-base sm:text-lg text-slate-800 dark:text-white">Ubah Draft Asesmen</h6>
+                    <button type="button" @click="modaledit = false" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-400 cursor-pointer"><i class="ri-close-line text-lg"></i></button>
+                </div>
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Judul Asesmen</label>
+                        <input required type="text" name="title" x-model="editData.title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tipe Asesmen</label>
+                        <select required name="assessment_type" x-model="editData.assessment_type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                            <option value="Awal">Awal</option>
+                            <option value="Formatif">Formatif</option>
+                            <option value="Sumatif">Sumatif</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Waktu Mulai (WIT)</label>
+                            <input required type="datetime-local" name="start_time" x-model="editData.start_time" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Durasi (Menit)</label>
+                            <input required type="number" min="1" max="1440" name="duration_minutes" x-model="editData.duration_minutes" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm text-slate-800 dark:text-slate-100">
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-500 text-white font-bold text-sm cursor-pointer">
+                    Perbarui Draft
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- MODAL HAPUS DRAFT -->
+    <div x-show="modaldel" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-xl border border-slate-100 dark:border-slate-700" @click.away="modaldel = false">
+            <div class="text-center mb-6">
+                <div class="w-12 h-12 bg-rose-50 dark:bg-rose-950/40 text-rose-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i class="ri-delete-bin-line text-2xl"></i>
+                </div>
+                <h6 class="text-base font-bold text-slate-800 dark:text-white mb-2">Hapus Draft Asesmen?</h6>
+                <p class="text-xs text-slate-500 dark:text-slate-400" x-text="delData.title"></p>
+            </div>
+            <div class="flex gap-3">
+                <form :action="'<?= e(base_url('/guru/daftar-asesmen/delete')) ?>/' + delData.id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm cursor-pointer">Ya, Hapus</button>
+                </form>
+                <button type="button" @click="modaldel = false" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm cursor-pointer">Batal</button>
+            </div>
         </div>
     </div>
 </main>

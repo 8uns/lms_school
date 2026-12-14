@@ -54,7 +54,6 @@ class GuruBanksoalController extends Controller
         $academicYearId = (int) $academic_year_id;
         $teacherId = (int) Session::get('user_id', 0);
 
-        // Cegah IDOR: pastikan guru memang memiliki penugasan untuk kombinasi mapel/kelas/TA ini
         if (!$this->questionBankService->teacherOwnsAssignment($teacherId, $subjectId, $classroomId, $academicYearId)) {
             http_response_code(403);
             View::renderPage('errors/403');
@@ -90,6 +89,14 @@ class GuruBanksoalController extends Controller
         $this->renderDashboard('guru/bank-soal-detail', $data);
     }
 
+    private function redirectToDetail(int $subjectId, int $classroomId, int $academicYearId): never
+    {
+        if ($subjectId > 0 && $classroomId > 0 && $academicYearId > 0) {
+            $this->redirect("/guru/bank-soal/subject/{$subjectId}/class/{$classroomId}/ay/{$academicYearId}");
+        }
+        $this->redirect('/guru/bank-soal');
+    }
+
     public function store(): void
     {
         $teacherId = (int) Session::get('user_id', 0);
@@ -121,9 +128,79 @@ class GuruBanksoalController extends Controller
             Session::setFlash('error_message', $result['message']);
         }
 
-        if ($subjectId > 0 && $classroomId > 0 && $academicYearId > 0) {
-            $this->redirect("/guru/bank-soal/subject/{$subjectId}/class/{$classroomId}/ay/{$academicYearId}");
+        $this->redirectToDetail($subjectId, $classroomId, $academicYearId);
+    }
+
+    public function update(string $id): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $questionId = (int) $id;
+
+        $result = $this->questionBankService->updateQuestion($teacherId, $questionId, [
+            'question_type' => $this->request->postString('question_type'),
+            'question_text' => (string) ($this->request->post('question_text') ?? ''),
+            'option_a' => (string) ($this->request->post('option_A') ?? ''),
+            'option_b' => (string) ($this->request->post('option_B') ?? ''),
+            'option_c' => (string) ($this->request->post('option_C') ?? ''),
+            'option_d' => (string) ($this->request->post('option_D') ?? ''),
+            'option_e' => (string) ($this->request->post('option_E') ?? ''),
+            'correct_answer' => $this->request->postString('correct_answer'),
+        ]);
+
+        if ($result['success']) {
+            $this->accessLogModel->record($teacherId, "Mengubah butir soal ID #{$questionId}");
+            Session::setFlash('success_message', $result['message']);
+        } else {
+            Session::setFlash('error_message', $result['message']);
         }
-        $this->redirect('/guru/bank-soal');
+
+        $q = $result['question'];
+        $this->redirectToDetail(
+            (int) ($q['subject_id'] ?? $this->request->postInt('subject_id')),
+            (int) ($q['classroom_id'] ?? $this->request->postInt('class_id')),
+            (int) ($q['academic_year_id'] ?? $this->request->postInt('academic_year_id'))
+        );
+    }
+
+    public function duplicate(string $id): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $questionId = (int) $id;
+
+        $result = $this->questionBankService->duplicateQuestion($teacherId, $questionId);
+        if ($result['success']) {
+            $this->accessLogModel->record($teacherId, "Menyalin butir soal ID #{$questionId}");
+            Session::setFlash('success_message', $result['message']);
+        } else {
+            Session::setFlash('error_message', $result['message']);
+        }
+
+        $q = $result['question'];
+        $this->redirectToDetail(
+            (int) ($q['subject_id'] ?? 0),
+            (int) ($q['classroom_id'] ?? 0),
+            (int) ($q['academic_year_id'] ?? 0)
+        );
+    }
+
+    public function delete(string $id): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $questionId = (int) $id;
+
+        $result = $this->questionBankService->deleteQuestion($teacherId, $questionId);
+        if ($result['success']) {
+            $this->accessLogModel->record($teacherId, "Menghapus butir soal ID #{$questionId}");
+            Session::setFlash('success_message', $result['message']);
+        } else {
+            Session::setFlash('error_message', $result['message']);
+        }
+
+        $q = $result['question'];
+        $this->redirectToDetail(
+            (int) ($q['subject_id'] ?? 0),
+            (int) ($q['classroom_id'] ?? 0),
+            (int) ($q['academic_year_id'] ?? 0)
+        );
     }
 }

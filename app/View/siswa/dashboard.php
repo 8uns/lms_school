@@ -138,20 +138,39 @@ if (!empty($grades)) {
                 <?php if (empty($assessments)): ?>
                     <p class="text-sm text-slate-400 dark:text-slate-500 text-center py-8">Belum ada asesmen aktif untuk kelas Anda.</p>
                 <?php else: ?>
-                    <div class="space-y-4">
-                        <?php foreach (array_slice($assessments, 0, 3) as $i => $a): ?>
-                            <div class="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+                    <div class="space-y-3">
+                        <?php foreach (array_slice($assessments, 0, 4) as $a): ?>
+                            <?php
+                            $subStatus = (string) ($a['submission_status'] ?? 'Belum Dikerjakan');
+                            $isOpen = !empty($a['is_open']);
+                            $isBefore = !empty($a['is_before_start']);
+                            $badgeClass = 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300';
+                            $badgeText = $subStatus;
+                            if ($subStatus === 'Sedang Mengerjakan') {
+                                $badgeClass = 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400';
+                            } elseif ($subStatus === 'Selesai' || $subStatus === 'Sudah Dinilai') {
+                                $badgeClass = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400';
+                            } elseif ($isOpen) {
+                                $badgeClass = 'bg-blue-100 text-blue-700 dark:bg-sky-950/40 dark:text-sky-400';
+                                $badgeText = 'Sedang Berlangsung';
+                            } elseif ($isBefore) {
+                                $badgeText = 'Terjadwal';
+                            }
+                            ?>
+                            <a href="<?= e(base_url('/siswa/assessment')) ?>" class="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
                                 <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center shrink-0">
                                     <i class="ri-flag-line text-lg text-slate-500 dark:text-slate-300"></i>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-semibold text-slate-800 dark:text-white truncate"><?= htmlspecialchars($a['title'] ?? 'Judul asesmen') ?></p>
-                                    <p class="text-xs text-slate-400"><?= htmlspecialchars($a['classroom'] ?? 'Kelas') ?> · <?= htmlspecialchars($a['subject'] ?? 'Mapel') ?></p>
+                                    <p class="text-sm font-semibold text-slate-800 dark:text-white truncate"><?= e($a['title'] ?? 'Judul asesmen') ?></p>
+                                    <p class="text-xs text-slate-400">
+                                        <?= e($a['subject_name'] ?? 'Mapel') ?> · <?= e($a['category'] ?? '-') ?> · Mulai <?= e($a['start_time'] ?? '-') ?> WIT
+                                    </p>
                                 </div>
-                                <span class="px-3 py-1.5 rounded-full text-xs font-bold <?= $a['status'] === 'Publish' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400' ?>">
-                                    <?= htmlspecialchars($a['status'] ?? '—') ?>
+                                <span class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 <?= $badgeClass ?>">
+                                    <?= e($badgeText) ?>
                                 </span>
-                            </div>
+                            </a>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>

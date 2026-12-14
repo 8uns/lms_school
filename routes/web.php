@@ -16,9 +16,11 @@ use App\Controllers\Admin\AdminStudentclassesController;
 use App\Controllers\Admin\AdminSubjectController;
 use App\Controllers\Admin\AdminTeacherassignmentsController;
 use App\Controllers\Admin\ComingSoonController;
+use App\Controllers\Guru\GuruAssessmentController;
 use App\Controllers\Guru\GuruBanksoalController;
 use App\Controllers\Guru\GuruDashboardController;
 use App\Controllers\Siswa\SiswaDashboardController;
+use App\Controllers\Siswa\SiswaExamController;
 
 $adminRoles = RoleMiddleware::class . ':Admin,SuperAdmin';
 $superAdminOnly = RoleMiddleware::class . ':SuperAdmin';
@@ -104,23 +106,44 @@ Router::add('GET', '/guru/dashboard', GuruDashboardController::class, 'index', [
 Router::add('GET', '/guru/bahan-ajar', GuruDashboardController::class, 'bahanAjar', [AuthMiddleware::class, $guruOnly]);
 Router::add('GET', '/guru/diskusi-materi', GuruDashboardController::class, 'diskusiMateri', [AuthMiddleware::class, $guruOnly]);
 Router::add('GET', '/guru/akses-perencanaan', GuruDashboardController::class, 'aksesPerencanaan', [AuthMiddleware::class, $guruOnly]);
-Router::add('GET', '/guru/daftar-asesmen', GuruDashboardController::class, 'asesmen', [AuthMiddleware::class, $guruOnly]);
-Router::add('GET', '/guru/monitoring-ujian', GuruDashboardController::class, 'monitoring', [AuthMiddleware::class, $guruOnly]);
-Router::add('GET', '/guru/koreksi-manual', GuruDashboardController::class, 'koreksi', [AuthMiddleware::class, $guruOnly]);
-Router::add('GET', '/guru/daftar-nilai', GuruDashboardController::class, 'nilai', [AuthMiddleware::class, $guruOnly]);
 
 // Bank Soal Guru
 Router::add('GET', '/guru/bank-soal', GuruBanksoalController::class, 'index', [AuthMiddleware::class, $guruOnly]);
 Router::add('GET', '/guru/bank-soal/ay/([0-9]+)', GuruBanksoalController::class, 'index', [AuthMiddleware::class, $guruOnly]);
 Router::add('GET', '/guru/bank-soal/subject/([0-9]+)/class/([0-9]+)/ay/([0-9]+)', GuruBanksoalController::class, 'getQuestionsBySubjectClassAcademicYear', [AuthMiddleware::class, $guruOnly]);
 Router::add('POST', '/guru/bank-soal/store', GuruBanksoalController::class, 'store', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/bank-soal/update/([0-9]+)', GuruBanksoalController::class, 'update', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/bank-soal/duplicate/([0-9]+)', GuruBanksoalController::class, 'duplicate', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/bank-soal/delete/([0-9]+)', GuruBanksoalController::class, 'delete', [AuthMiddleware::class, $guruOnly]);
 
-// ===== Siswa Dashboard =====
+// Asesmen, Monitoring, Koreksi Manual & Daftar Nilai Guru
+Router::add('GET', '/guru/daftar-asesmen', GuruAssessmentController::class, 'index', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/daftar-asesmen/store', GuruAssessmentController::class, 'store', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/daftar-asesmen/update/([0-9]+)', GuruAssessmentController::class, 'update', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/daftar-asesmen/publish/([0-9]+)', GuruAssessmentController::class, 'publish', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/daftar-asesmen/delete/([0-9]+)', GuruAssessmentController::class, 'delete', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/daftar-asesmen/soal/([0-9]+)', GuruAssessmentController::class, 'manageItems', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/daftar-asesmen/soal/([0-9]+)/add', GuruAssessmentController::class, 'addItem', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/daftar-asesmen/soal/([0-9]+)/points/([0-9]+)', GuruAssessmentController::class, 'updateItemPoints', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/daftar-asesmen/soal/([0-9]+)/remove/([0-9]+)', GuruAssessmentController::class, 'removeItem', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/monitoring-ujian', GuruAssessmentController::class, 'monitoring', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/monitoring-ujian/([0-9]+)', GuruAssessmentController::class, 'monitoring', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/koreksi-manual', GuruAssessmentController::class, 'koreksi', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/koreksi-manual/([0-9]+)', GuruAssessmentController::class, 'koreksi', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/koreksi-manual/([0-9]+)', GuruAssessmentController::class, 'saveKoreksi', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/daftar-nilai', GuruAssessmentController::class, 'nilai', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/daftar-nilai/([0-9]+)', GuruAssessmentController::class, 'nilai', [AuthMiddleware::class, $guruOnly]);
+
+// ===== Siswa Dashboard & Ujian =====
 Router::add('GET', '/siswa/dashboard', SiswaDashboardController::class, 'index', [AuthMiddleware::class, $siswaOnly]);
 Router::add('GET', '/siswa/materi', SiswaDashboardController::class, 'materi', [AuthMiddleware::class, $siswaOnly]);
 Router::add('GET', '/siswa/diskusi', SiswaDashboardController::class, 'diskusi', [AuthMiddleware::class, $siswaOnly]);
-Router::add('GET', '/siswa/assessment', SiswaDashboardController::class, 'assessment', [AuthMiddleware::class, $siswaOnly]);
-Router::add('GET', '/siswa/riwayat', SiswaDashboardController::class, 'riwayat', [AuthMiddleware::class, $siswaOnly]);
-Router::add('GET', '/siswa/nilai', SiswaDashboardController::class, 'nilai', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/assessment', SiswaExamController::class, 'index', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/assessment/([0-9]+)', SiswaExamController::class, 'take', [AuthMiddleware::class, $siswaOnly]);
+Router::add('POST', '/siswa/assessment/([0-9]+)/answer', SiswaExamController::class, 'saveAnswer', [AuthMiddleware::class, $siswaOnly]);
+Router::add('POST', '/siswa/assessment/([0-9]+)/submit', SiswaExamController::class, 'submit', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/riwayat', SiswaExamController::class, 'riwayat', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/nilai', SiswaExamController::class, 'nilai', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/hasil/([0-9]+)', SiswaExamController::class, 'resultDetail', [AuthMiddleware::class, $siswaOnly]);
 
 Router::run();

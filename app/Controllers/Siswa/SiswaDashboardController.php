@@ -8,18 +8,21 @@ use App\Core\Controller;
 use App\Core\Session;
 use App\Models\AcademicyearsModel;
 use App\Models\StudentclassesModel;
+use App\Services\ExamService;
 use Config\Sidebar;
 
 class SiswaDashboardController extends Controller
 {
     private StudentclassesModel $studentclassesModel;
     private AcademicyearsModel $academicYearsModel;
+    private ExamService $examService;
 
     public function __construct()
     {
         parent::__construct();
         $this->studentclassesModel = new StudentclassesModel();
         $this->academicYearsModel = new AcademicyearsModel();
+        $this->examService = new ExamService();
     }
 
     private function baseViewData(string $page): array
@@ -46,10 +49,17 @@ class SiswaDashboardController extends Controller
             ? $this->studentclassesModel->getStudentClassroom($studentId, $activeYearId)
             : false;
 
+        $assessments = $this->examService->getAvailableAssessmentsForStudent($studentId, $activeYearId);
+        $history = $this->examService->getStudentHistoryWithVisibility($studentId);
+        $visibleGrades = array_values(array_filter(
+            $history,
+            static fn (array $row): bool => !empty($row['can_view_result']) && $row['total_score'] !== null
+        ));
+
         $data['student_classes'] = is_array($classroom) ? [$classroom] : [];
         $data['materials'] = [];
-        $data['assessments'] = [];
-        $data['grades'] = [];
+        $data['assessments'] = $assessments;
+        $data['grades'] = $visibleGrades;
         $data['discussions'] = [];
 
         $this->renderDashboard('siswa/dashboard', $data);
@@ -67,26 +77,5 @@ class SiswaDashboardController extends Controller
         $data = $this->baseViewData('Diskusi Saya');
         $data['discussions'] = [];
         $this->renderDashboard('siswa/diskusi', $data);
-    }
-
-    public function assessment(): void
-    {
-        $data = $this->baseViewData('Daftar Ujian Aktif');
-        $data['assessments'] = [];
-        $this->renderDashboard('siswa/assessment', $data);
-    }
-
-    public function riwayat(): void
-    {
-        $data = $this->baseViewData('Riwayat Ujian');
-        $data['history'] = [];
-        $this->renderDashboard('siswa/riwayat', $data);
-    }
-
-    public function nilai(): void
-    {
-        $data = $this->baseViewData('Lihat Nilai');
-        $data['grades'] = [];
-        $this->renderDashboard('siswa/nilai', $data);
     }
 }
