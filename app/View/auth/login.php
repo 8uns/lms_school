@@ -1,13 +1,4 @@
-<div 
-    x-data="{ 
-        darkMode: localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches),
-        toggleTheme() {
-            this.darkMode = !this.darkMode;
-            localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
-        }
-    }"
-    :class="{ 'dark': darkMode }"
->
+<div>
     <div class="bg-slate-100 dark:bg-slate-900 min-h-screen flex items-center justify-center p-4 transition-colors duration-300 relative">
         
         <!-- Tombol Manual Toggle Theme -->
@@ -44,7 +35,8 @@
 
             <!-- Form -->
             <div>
-                <form action="<?= base_url('/login') ?>" method="POST" class="space-y-5">
+                <form action="<?= e(base_url('/login')) ?>" method="POST" class="space-y-5">
+                    <?= csrf_field() ?>
                     
                     <!-- Input Username -->
                     <div>

@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Admin;
 
 use App\Core\Controller;
 use App\Core\Session;
-use App\Models\TeacherassignmentsModel;
-use App\Models\ClassroomModel;
 use App\Models\AcademicyearsModel;
+use App\Models\AccessLogModel;
+use App\Models\ClassroomModel;
 use App\Models\SubjectModel;
+use App\Models\TeacherassignmentsModel;
 use App\Models\UserModel;
 use Config\Sidebar;
 
@@ -18,6 +21,7 @@ class AdminTeacherassignmentsController extends Controller
     private AcademicyearsModel $academicYearsModel;
     private SubjectModel $subjectModel;
     private UserModel $userModel;
+    private AccessLogModel $accessLogModel;
 
     public function __construct()
     {
@@ -27,54 +31,78 @@ class AdminTeacherassignmentsController extends Controller
         $this->academicYearsModel = new AcademicyearsModel();
         $this->subjectModel = new SubjectModel();
         $this->userModel = new UserModel();
+        $this->accessLogModel = new AccessLogModel();
     }
-    public function index($academic_year_id = 0): void
+
+    public function index(mixed $academic_year_id = 0): void
     {
+        $resolvedAyId = (int) $academic_year_id;
+        if ($resolvedAyId <= 0) {
+            $resolvedAyId = $this->academicYearsModel->getActiveId();
+        }
+
+        $role = (string) Session::get('role', '');
         $data['page'] = 'Penugasan Guru';
         $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = $_SESSION['role'];
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $data['teacher_assignments'] = $this->teacherassignmentsModel->getTeacherAssignmentsByAcademicyear($academic_year_id);
+        $data['full_name'] = (string) Session::get('full_name', '');
+        $data['role'] = $role;
+        $data['sidebar'] = Sidebar::get()[$role] ?? [];
+        $data['teacher_assignments'] = $this->teacherassignmentsModel->getTeacherAssignmentsByAcademicyear($resolvedAyId);
         $data['classrooms'] = $this->classroomModel->getClass();
         $data['academic_years'] = $this->academicYearsModel->getAcademicYears();
         $data['subject'] = $this->subjectModel->getSubjects();
         $data['guru'] = $this->userModel->getGuru();
-        $data['academic_year_id'] =  $academic_year_id;
+        $data['academic_year_id'] = $resolvedAyId;
 
         $this->renderDashboard('admin/penugasan-guru', $data);
     }
 
     public function createPenugasanGuru(): void
     {
-        if ($this->teacherassignmentsModel->create($_POST)) {
-            // Berhasil membuat penugasan guru
-            $this->redirect('/admin/penugasan-guru');
+        $payload = [
+            'teacher_id' => $this->request->postInt('teacher_id'),
+            'subject_id' => $this->request->postInt('subject_id'),
+            'classroom_id' => $this->request->postInt('classroom_id'),
+            'academic_year_id' => $this->request->postInt('academic_year_id'),
+        ];
+
+        if ($this->teacherassignmentsModel->create($payload)) {
+            $this->accessLogModel->record((int) Session::get('user_id'), 'Menambah penugasan guru ID #' . $payload['teacher_id']);
+            Session::setFlash('success_message', 'Penugasan guru berhasil ditambahkan.');
         } else {
-            // Gagal membuat penugasan guru
-            $this->redirect('/admin/penugasan-guru');
+            Session::setFlash('error_message', 'Gagal menambahkan penugasan guru (mungkin kombinasi sudah terdaftar).');
         }
+        $this->redirect('/admin/penugasan-guru');
     }
 
-    public function updatePenugasanGuru($id): void
+    public function updatePenugasanGuru(string $id): void
     {
-        if ($this->teacherassignmentsModel->update($id, $_POST)) {
-            // Berhasil mengupdate penugasan guru
-            $this->redirect('/admin/penugasan-guru');
+        $targetId = (int) $id;
+        $payload = [
+            'teacher_id' => $this->request->postInt('teacher_id'),
+            'subject_id' => $this->request->postInt('subject_id'),
+            'classroom_id' => $this->request->postInt('classroom_id'),
+            'academic_year_id' => $this->request->postInt('academic_year_id'),
+        ];
+
+        if ($targetId > 0 && $this->teacherassignmentsModel->update($targetId, $payload)) {
+            $this->accessLogModel->record((int) Session::get('user_id'), 'Mengubah penugasan guru ID #' . $targetId);
+            Session::setFlash('success_message', 'Penugasan guru berhasil diperbarui.');
         } else {
-            // Gagal mengupdate penugasan guru
-            $this->redirect('/admin/penugasan-guru');
+            Session::setFlash('error_message', 'Gagal memperbarui penugasan guru (mungkin kombinasi sudah terdaftar).');
         }
+        $this->redirect('/admin/penugasan-guru');
     }
 
-    public function deletePenugasanGuru($id): void
+    public function deletePenugasanGuru(string $id): void
     {
-        if ($this->teacherassignmentsModel->delete($id)) {
-            // Berhasil menghapus penugasan guru
-            $this->redirect('/admin/penugasan-guru');
+        $targetId = (int) $id;
+        if ($targetId > 0 && $this->teacherassignmentsModel->delete($targetId)) {
+            $this->accessLogModel->record((int) Session::get('user_id'), 'Menghapus penugasan guru ID #' . $targetId);
+            Session::setFlash('success_message', 'Penugasan guru berhasil dihapus.');
         } else {
-            // Gagal menghapus penugasan guru
-            $this->redirect('/admin/penugasan-guru');
+            Session::setFlash('error_message', 'Gagal menghapus penugasan guru (mungkin sudah dipakai di materi atau asesmen).');
         }
+        $this->redirect('/admin/penugasan-guru');
     }
 }

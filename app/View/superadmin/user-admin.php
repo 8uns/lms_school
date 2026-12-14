@@ -5,7 +5,7 @@
 ?>
 
 <!-- main start -->
-<div class="ml-0 md:ml-72 sm:ml-0 bg-gray-100 min-h-screen"
+<div class="ml-0 md:ml-72 sm:ml-0 bg-slate-50 dark:bg-slate-900/90 min-h-screen transition-colors duration-300"
     x-data="{ 
         search: '',
         modaladd: false, 
@@ -16,20 +16,20 @@
     }"
     @keydown.window.escape="modaladd = false; modaledit = false; modaluppass = false; modaldel = false;">
 
-    <div class="pl-15 pr-15 pb-15 pt-0">
+    <div class="p-4 sm:p-6 lg:p-8">
         <div class="grid grid-cols-1 gap-6">
-            <div class="bg-white rounded-2xl border border-gray-100 shadow-xs">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700/60 shadow-xs">
                 <div>
 
                     <!-- Header Section & Search Bar -->
-                    <div class="font-bold py-8 px-10 border-b border-gray-200 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                    <div class="font-bold py-8 px-10 border-b border-gray-200 dark:border-slate-700 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                         <div class="flex items-center gap-3">
                             <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shrink-0">
                                 <i class="ri-user-settings-line text-lg"></i>
                             </div>
                             <div class="flex flex-col">
                                 <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Manajemen Akun</span>
-                                <h6 class="text-base font-bold text-gray-800">Data Akun Admin</h6>
+                                <h6 class="text-base font-bold text-gray-800 dark:text-white">Data Akun Admin</h6>
                             </div>
                         </div>
 
@@ -41,7 +41,7 @@
                                     type="text" 
                                     x-model="search" 
                                     placeholder="Cari nama / username..." 
-                                    class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-2xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal text-gray-700"
+                                    class="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-slate-700/40 border border-gray-200 dark:border-slate-700 rounded-2xl text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal text-gray-700 dark:text-slate-200"
                                 />
                             </div>
 
@@ -54,10 +54,10 @@
 
                     <!-- Table Section -->
                     <div class="px-10 py-6">
-                        <div class="overflow-x-auto bg-white border border-gray-300 rounded-2xl text-gray-600 shadow-2xs">
+                        <div class="overflow-x-auto bg-white border border-gray-300 rounded-2xl text-gray-600 dark:text-slate-300 shadow-2xs">
                             <table class="w-full text-center border-collapse">
                                 <thead>
-                                    <tr class="h-16 bg-gray-50/50 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                    <tr class="h-16 bg-gray-50/50 dark:bg-slate-700/40 border-b border-gray-200 dark:border-slate-700 text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
                                         <th class="px-4 w-16">No</th>
                                         <th class="px-6 text-left">Nama Lengkap</th>
                                         <th class="px-6 text-left">Username</th>
@@ -65,25 +65,25 @@
                                         <th class="px-4 w-64">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-gray-200 text-sm">
+                                <tbody class="divide-y divide-gray-200 dark:divide-slate-700/60 text-sm">
                                     <?php $no = 1; ?>
                                     <?php if (!empty($data['user'])): ?>
                                         <?php foreach ($data['user'] as $user): ?>
                                             <tr 
-                                                class="h-16 hover:bg-gray-50/80 transition-colors"
+                                                class="h-16 hover:bg-gray-50/80 dark:hover:bg-slate-700/30 transition-colors"
                                                 x-show="search === '' || 
-                                                        '<?= strtolower(addslashes($user['full_name'])) ?>'.includes(search.toLowerCase()) || 
-                                                        '<?= strtolower(addslashes($user['username'])) ?>'.includes(search.toLowerCase())"
+                                                        <?= js_attr(mb_strtolower((string) ($user['full_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase()) || 
+                                                        <?= js_attr(mb_strtolower((string) ($user['username'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())"
                                             >
                                                 <td class="px-4 py-2 font-medium text-gray-400"><?= $no++; ?></td>
-                                                <td class="px-6 py-2 text-left font-bold text-gray-800">
+                                                <td class="px-6 py-2 text-left font-bold text-gray-800 dark:text-white">
                                                     <?= htmlspecialchars($user['full_name']); ?>
                                                 </td>
-                                                <td class="px-6 py-2 text-left font-semibold text-gray-600">
-                                                    <code class="text-xs bg-gray-100 px-2.5 py-1 rounded-lg text-gray-600 font-mono"><?= htmlspecialchars($user['username']); ?></code>
+                                                <td class="px-6 py-2 text-left font-semibold text-gray-600 dark:text-slate-300">
+                                                    <code class="text-xs bg-gray-100 dark:bg-slate-700/60 px-2.5 py-1 rounded-lg text-gray-600 dark:text-slate-300 font-mono"><?= htmlspecialchars($user['username']); ?></code>
                                                 </td>
                                                 <td class="px-6 py-2 text-left">
-                                                    <span class="inline-block px-3 py-1 rounded-2xl text-xs font-semibold <?= $user['role'] === 'SuperAdmin' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-gray-100 text-gray-700' ?>">
+                                                    <span class="inline-block px-3 py-1 rounded-2xl text-xs font-semibold <?= $user['role'] === 'SuperAdmin' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-gray-100 dark:bg-slate-700/60 text-gray-700 dark:text-slate-200' ?>">
                                                         <?= htmlspecialchars($user['role']); ?>
                                                     </span>
                                                 </td>
@@ -92,12 +92,12 @@
                                                         <!-- Tombol Ubah Password -->
                                                         <button
                                                             @click="
-                                                                userdata = {user_id: '<?= $user['id'] ?>', username: '<?= addslashes($user['username']) ?>', full_name: '<?= addslashes($user['full_name']) ?>', role: '<?= addslashes($user['role']) ?>'}; 
+                                                                userdata = <?= js_attr(['user_id' => (string) $user['id'], 'username' => (string) $user['username'], 'full_name' => (string) $user['full_name'], 'role' => (string) $user['role']]) ?>; 
                                                                 modaluppass = true;
                                                             "
                                                             type="button" 
                                                             title="Ubah Password"
-                                                            class="cursor-pointer px-2.5 py-1.5 rounded-xl text-gray-600 hover:text-amber-600 hover:bg-amber-50 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs border border-transparent hover:border-amber-200">
+                                                            class="cursor-pointer px-2.5 py-1.5 rounded-xl text-gray-600 dark:text-slate-300 hover:text-amber-600 hover:bg-amber-50 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs border border-transparent hover:border-amber-200">
                                                             <i class="ri-lock-password-line text-base"></i>
                                                             <span>Password</span>
                                                         </button>
@@ -105,12 +105,12 @@
                                                         <!-- Tombol Ubah (Edit Data) -->
                                                         <button
                                                             @click="
-                                                                userdata = {user_id: '<?= $user['id'] ?>', username: '<?= addslashes($user['username']) ?>', full_name: '<?= addslashes($user['full_name']) ?>', role: '<?= addslashes($user['role']) ?>'}; 
+                                                                userdata = <?= js_attr(['user_id' => (string) $user['id'], 'username' => (string) $user['username'], 'full_name' => (string) $user['full_name'], 'role' => (string) $user['role']]) ?>; 
                                                                 modaledit = true;
                                                             "
                                                             type="button" 
                                                             title="Ubah Akun"
-                                                            class="cursor-pointer px-2.5 py-1.5 rounded-xl text-gray-600 hover:text-blue-600 hover:bg-blue-50 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs border border-transparent hover:border-blue-200">
+                                                            class="cursor-pointer px-2.5 py-1.5 rounded-xl text-gray-600 dark:text-slate-300 hover:text-blue-600 hover:bg-blue-50 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs border border-transparent hover:border-blue-200">
                                                             <i class="ri-edit-line text-base"></i>
                                                             <span>Ubah</span>
                                                         </button>
@@ -118,12 +118,12 @@
                                                         <!-- Tombol Hapus -->
                                                         <button
                                                             @click="
-                                                                userdata = {user_id: '<?= $user['id'] ?>', full_name: '<?= addslashes($user['full_name']) ?>'}; 
+                                                                userdata = <?= js_attr(['user_id' => (string) $user['id'], 'full_name' => (string) $user['full_name']]) ?>; 
                                                                 modaldel = true;
                                                             "
                                                             type="button" 
                                                             title="Hapus Akun"
-                                                            class="cursor-pointer px-2.5 py-1.5 rounded-xl text-gray-600 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs border border-transparent hover:border-rose-200">
+                                                            class="cursor-pointer px-2.5 py-1.5 rounded-xl text-gray-600 dark:text-slate-300 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs border border-transparent hover:border-rose-200">
                                                             <i class="ri-delete-bin-line text-base"></i>
                                                             <span>Hapus</span>
                                                         </button>
@@ -161,32 +161,33 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form action="<?= base_url('/administrator/user/admin') ?>" method="post" class="w-full max-w-lg">
-            <div class="bg-white rounded-2xl p-8 shadow-xl" @click.away="modaladd = false">
-                <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
+        <form action="<?= e(base_url('/administrator/user/admin')) ?>" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-xl" @click.away="modaladd = false">
+                <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100 dark:border-slate-700/60">
                     <div>
-                        <h6 class="font-bold text-lg text-gray-800">Tambah Akun Admin</h6>
+                        <h6 class="font-bold text-lg text-gray-800 dark:text-white">Tambah Akun Admin</h6>
                         <p class="text-xs text-gray-400 font-normal">Buat kredensial administrator baru</p>
                     </div>
-                    <button @click="modaladd = false" type="button" class="cursor-pointer text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl p-2 transition-all">
+                    <button @click="modaladd = false" type="button" class="cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 bg-gray-100 dark:bg-slate-700/60 hover:bg-gray-200 rounded-xl p-2 transition-all">
                         <i class="ri-close-line text-xl"></i>
                     </button>
                 </div>
 
                 <div class="space-y-4 mb-8">
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Username</label>
-                        <input required name="username" type="text" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan username...">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Username</label>
+                        <input required name="username" type="text" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan username...">
                     </div>
 
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Nama Lengkap</label>
-                        <input required name="full_name" type="text" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan nama lengkap...">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Nama Lengkap</label>
+                        <input required name="full_name" type="text" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan nama lengkap...">
                     </div>
 
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Role Admin</label>
-                        <select required name="role" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Role Admin</label>
+                        <select required name="role" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal">
                             <option value="">Pilih Role</option>
                             <option value="SuperAdmin">SuperAdmin</option>
                             <option value="Admin">Admin</option>
@@ -194,8 +195,8 @@
                     </div>
 
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Password</label>
-                        <input required name="password" type="password" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="••••••••">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Password</label>
+                        <input required name="password" type="password" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="••••••••">
                     </div>
                 </div>
 
@@ -221,32 +222,33 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form :action="'<?= base_url('/administrator/user/admin') ?>/' + userdata.user_id" method="post" class="w-full max-w-lg">
-            <div class="bg-white rounded-2xl p-8 shadow-xl" @click.away="modaledit = false">
-                <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
+        <form :action="'<?= e(base_url('/administrator/user/admin')) ?>/' + userdata.user_id" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-xl" @click.away="modaledit = false">
+                <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100 dark:border-slate-700/60">
                     <div>
                         <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Ubah Data</span>
-                        <h6 class="font-bold text-lg text-gray-800" x-text="userdata.full_name"></h6>
+                        <h6 class="font-bold text-lg text-gray-800 dark:text-white" x-text="userdata.full_name"></h6>
                     </div>
-                    <button @click="modaledit = false" type="button" class="cursor-pointer text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl p-2 transition-all">
+                    <button @click="modaledit = false" type="button" class="cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 bg-gray-100 dark:bg-slate-700/60 hover:bg-gray-200 rounded-xl p-2 transition-all">
                         <i class="ri-close-line text-xl"></i>
                     </button>
                 </div>
 
                 <div class="space-y-4 mb-8">
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Username</label>
-                        <input x-model="userdata.username" required name="username" type="text" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan username...">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Username</label>
+                        <input x-model="userdata.username" required name="username" type="text" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan username...">
                     </div>
 
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Nama Lengkap</label>
-                        <input x-model="userdata.full_name" required name="full_name" type="text" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan nama lengkap...">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Nama Lengkap</label>
+                        <input x-model="userdata.full_name" required name="full_name" type="text" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan nama lengkap...">
                     </div>
 
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Role Admin</label>
-                        <select required name="role" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Role Admin</label>
+                        <select required name="role" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal">
                             <option value="">Pilih Role</option>
                             <option :selected="userdata.role == 'SuperAdmin'" value="SuperAdmin">SuperAdmin</option>
                             <option :selected="userdata.role == 'Admin'" value="Admin">Admin</option>
@@ -277,7 +279,7 @@
         x-transition:leave-end="opacity-0"
         x-data="{ new_password: '', confirm_password: '', pass_error: false }">
         
-        <form :action="'<?= base_url('/administrator/user/admin/uppas') ?>/' + userdata.user_id" 
+        <form :action="'<?= e(base_url('/administrator/user/admin/uppas')) ?>/' + userdata.user_id" 
               method="post" 
               class="w-full max-w-lg"
               @submit.prevent="
@@ -288,13 +290,14 @@
                       $el.submit();
                   }
               ">
-            <div class="bg-white rounded-2xl p-8 shadow-xl" @click.away="modaluppass = false; pass_error = false; new_password = ''; confirm_password = '';">
-                <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
+            <?= csrf_field() ?>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-xl" @click.away="modaluppass = false; pass_error = false; new_password = ''; confirm_password = '';">
+                <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100 dark:border-slate-700/60">
                     <div>
                         <span class="text-xs font-bold text-amber-600 uppercase tracking-wider">Keamanan</span>
-                        <h6 class="font-bold text-lg text-gray-800" x-text="'Ubah Password ' + userdata.full_name"></h6>
+                        <h6 class="font-bold text-lg text-gray-800 dark:text-white" x-text="'Ubah Password ' + userdata.full_name"></h6>
                     </div>
-                    <button @click="modaluppass = false; pass_error = false; new_password = ''; confirm_password = '';" type="button" class="cursor-pointer text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl p-2 transition-all">
+                    <button @click="modaluppass = false; pass_error = false; new_password = ''; confirm_password = '';" type="button" class="cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 bg-gray-100 dark:bg-slate-700/60 hover:bg-gray-200 rounded-xl p-2 transition-all">
                         <i class="ri-close-line text-xl"></i>
                     </button>
                 </div>
@@ -307,13 +310,13 @@
 
                 <div class="space-y-4 mb-8">
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Password Baru</label>
-                        <input x-model="new_password" required name="password" type="password" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan password baru...">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Password Baru</label>
+                        <input x-model="new_password" required name="password" type="password" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Masukkan password baru...">
                     </div>
 
                     <div>
-                        <label class="text-gray-700 text-xs font-bold uppercase tracking-wider block mb-2">Konfirmasi Password Baru</label>
-                        <input x-model="confirm_password" required type="password" class="border text-gray-700 border-gray-300 bg-white w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Ulangi password baru...">
+                        <label class="text-gray-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider block mb-2">Konfirmasi Password Baru</label>
+                        <input x-model="confirm_password" required type="password" class="border text-gray-700 dark:text-slate-200 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 w-full rounded-2xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Ulangi password baru...">
                     </div>
                 </div>
 
@@ -339,25 +342,28 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <div class="bg-white rounded-2xl p-8 max-w-md w-full shadow-xl" @click.away="modaldel = false">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 max-w-md w-full shadow-xl" @click.away="modaldel = false">
             <div class="text-center mb-6">
                 <div class="w-12 h-12 bg-rose-100 text-rose-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
                     <i class="ri-delete-bin-line text-2xl"></i>
                 </div>
-                <h6 class="text-lg font-bold text-gray-800 mb-2">Hapus Akun Admin?</h6>
-                <p class="text-sm text-gray-500">
-                    Apakah Anda yakin ingin menghapus akun <span x-text="userdata.full_name" class="font-bold text-gray-800"></span>? Tindakan ini tidak dapat dibatalkan.
+                <h6 class="text-lg font-bold text-gray-800 dark:text-white mb-2">Hapus Akun Admin?</h6>
+                <p class="text-sm text-gray-500 dark:text-slate-400">
+                    Apakah Anda yakin ingin menghapus akun <span x-text="userdata.full_name" class="font-bold text-gray-800 dark:text-white"></span>? Tindakan ini tidak dapat dibatalkan.
                 </p>
             </div>
 
             <div class="flex items-center gap-3">
-                <a :href="'<?= base_url('/administrator/user/admin/del') ?>/' + userdata.user_id" class="flex-1 text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-2xl text-white py-3 px-5 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-sm">
-                    Ya, Hapus
-                </a>
+                <form :action="'<?= e(base_url('/administrator/user/admin/del')) ?>/' + userdata.user_id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-2xl text-white py-3 px-5 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-sm">
+                        Ya, Hapus
+                    </button>
+                </form>
 
                 <button
                     @click="modaldel = false"
-                    type="button" class="flex-1 font-bold cursor-pointer bg-gray-100 text-gray-700 rounded-2xl py-3 px-5 hover:bg-gray-200 transition-all duration-300 text-sm">
+                    type="button" class="flex-1 font-bold cursor-pointer bg-gray-100 dark:bg-slate-700/60 text-gray-700 dark:text-slate-200 rounded-2xl py-3 px-5 hover:bg-gray-200 transition-all duration-300 text-sm">
                     Batal
                 </button>
             </div>

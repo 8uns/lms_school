@@ -131,8 +131,8 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
                                     <tr 
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
                                         x-show="searchMain === '' || 
-                                                '<?= strtolower(addslashes($user['full_name'])) ?>'.includes(searchMain.toLowerCase()) || 
-                                                '<?= strtolower(addslashes($user['username'])) ?>'.includes(searchMain.toLowerCase())"
+                                                <?= js_attr(mb_strtolower((string) ($user['full_name'] ?? ''), 'UTF-8')) ?>.includes(searchMain.toLowerCase()) || 
+                                                <?= js_attr(mb_strtolower((string) ($user['username'] ?? ''), 'UTF-8')) ?>.includes(searchMain.toLowerCase())"
                                     >
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
@@ -146,7 +146,7 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
                                                 <!-- Tombol Ubah -->
                                                 <button
                                                     @click="
-                                                        data = {user_id: '<?= $user['id'] ?>', username: '<?= addslashes($user['username']) ?>', full_name: '<?= addslashes($user['full_name']) ?>'}; 
+                                                        data = <?= js_attr(['user_id' => (string) $user['id'], 'username' => (string) $user['username'], 'full_name' => (string) $user['full_name']]) ?>; 
                                                         modaledit = true;
                                                     "
                                                     type="button" 
@@ -159,7 +159,7 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
                                                 <!-- Tombol Hapus -->
                                                 <button
                                                     @click="
-                                                        data = {user_id: '<?= $user['id'] ?>', full_name: '<?= addslashes($user['full_name']) ?>'}; 
+                                                        data = <?= js_attr(['user_id' => (string) $user['id'], 'full_name' => (string) $user['full_name']]) ?>; 
                                                         modaldel = true;
                                                     "
                                                     type="button" 
@@ -201,7 +201,8 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form action="<?= base_url('/admin/siswa/import') ?>" method="post" enctype="multipart/form-data" class="w-full max-w-lg">
+        <form action="<?= e(base_url('/admin/siswa/import')) ?>" method="post" enctype="multipart/form-data" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modalup = false">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/60 mb-6">
                     <div class="flex items-center gap-2.5">
@@ -226,7 +227,7 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
                             <i class="ri-information-line text-blue-500 text-sm"></i>
                             Ketentuan Import File:
                         </p>
-                        <p class="pl-5">• Format file yang didukung: <span class="font-semibold text-slate-800 dark:text-white">.xls, .xlsx, .csv</span></p>
+                        <p class="pl-5">• Format file yang didukung: <span class="font-semibold text-slate-800 dark:text-white">.xlsx, .xls (maks. 5 MB)</span></p>
                         <p class="pl-5">• Format header kolom: <span class="font-semibold text-slate-800 dark:text-white font-mono">nama, nisn</span></p>
                     </div>
                 </div>
@@ -254,7 +255,8 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form action="<?= base_url('/admin/siswa') ?>" method="post" class="w-full max-w-lg">
+        <form action="<?= e(base_url('/admin/siswa')) ?>" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaladd = false">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/60 mb-6">
                     <h6 class="font-bold text-base sm:text-lg text-slate-800 dark:text-white">Tambah Akun Siswa</h6>
@@ -302,7 +304,8 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form :action="'<?= base_url('/admin/siswa') ?>/' + data.user_id" method="post" class="w-full max-w-lg">
+        <form :action="'<?= e(base_url('/admin/siswa')) ?>/' + data.user_id" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaledit = false">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/60 mb-6">
                     <div>
@@ -360,9 +363,12 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
             </div>
 
             <div class="flex items-center gap-3">
-                <a :href="'<?= base_url('/admin/siswa/del') ?>/' + data.user_id" class="flex-1 text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-xl text-white py-2.5 px-4 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
-                    Ya, Hapus
-                </a>
+                <form :action="'<?= e(base_url('/admin/siswa/del')) ?>/' + data.user_id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-xl text-white py-2.5 px-4 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
+                        Ya, Hapus
+                    </button>
+                </form>
 
                 <button
                     @click="modaldel = false"

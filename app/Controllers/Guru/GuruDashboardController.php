@@ -1,101 +1,74 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Guru;
 
 use App\Core\Controller;
-use App\Models\UserModel;
-use Config\Sidebar;
 use App\Core\Session;
-
+use App\Models\AcademicyearsModel;
+use Config\Sidebar;
 
 class GuruDashboardController extends Controller
 {
-    private UserModel $userModel;
+    private AcademicyearsModel $academicYearsModel;
 
     public function __construct()
     {
         parent::__construct();
-        $this->userModel = new UserModel();
-    }
-     public function index(): void
-    {
-        $data['page'] = 'Dashboard';
-        $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderDashboard('/guru/dashboard', $data);
+        $this->academicYearsModel = new AcademicyearsModel();
     }
 
-    // Evaluasi & Asesmen
+    private function baseViewData(string $page): array
+    {
+        $role = (string) Session::get('role', '');
+        return [
+            'page' => $page,
+            'subpage' => false,
+            'full_name' => (string) Session::get('full_name', ''),
+            'role' => $role,
+            'sidebar' => Sidebar::get()[$role] ?? [],
+            'activeYear' => $this->academicYearsModel->getActiveAcademicYears(),
+        ];
+    }
+
+    public function index(): void
+    {
+        $this->renderDashboard('guru/dashboard', $this->baseViewData('Dashboard'));
+    }
+
     public function asesmen(): void
     {
-        $data['page'] = 'Daftar Asesmen';
-        $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderDashboard('/guru/daftar-asesmen', $data);
+        $this->renderDashboard('guru/daftar-asesmen', $this->baseViewData('Daftar Asesmen'));
     }
 
     public function monitoring(): void
     {
-        $data['page'] = 'Monitoring Ujian';
-        $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderDashboard('/guru/monitoring-ujian', $data);
+        $this->renderDashboard('guru/monitoring-ujian', $this->baseViewData('Monitoring Ujian'));
     }
 
     public function koreksi(): void
     {
-        $data['page'] = 'Koreksi Manual';
-        $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderDashboard('/guru/koreksi-manual', $data);
+        $this->renderDashboard('guru/koreksi-manual', $this->baseViewData('Koreksi Manual'));
     }
 
     public function nilai(): void
     {
-        $data['page'] = 'Daftar Nilai';
-        $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderDashboard('/guru/daftar-nilai', $data);
+        $this->renderDashboard('guru/daftar-nilai', $this->baseViewData('Daftar Nilai'));
     }
 
-    // Materi Belajar
     public function bahanAjar(): void
     {
-        $data['page'] = 'Bahan Ajar';
-        $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderDashboard('/guru/bahan-ajar', $data);
+        $this->renderDashboard('guru/bahan-ajar', $this->baseViewData('Bahan Ajar'));
     }
 
     public function diskusiMateri(): void
     {
-        $data['page'] = 'Diskusi Materi';
-        $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderDashboard('/guru/diskusi-materi', $data);
+        $this->renderDashboard('guru/diskusi-materi', $this->baseViewData('Diskusi Materi'));
     }
 
     public function aksesPerencanaan(): void
     {
-        $data['page'] = 'Akses Perencanaan';
-        $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderDashboard('/guru/akses-perencanaan', $data);
+        $this->renderDashboard('guru/akses-perencanaan', $this->baseViewData('Akses Perencanaan'));
     }
 }

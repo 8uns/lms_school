@@ -1,12 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Admin;
 
 use App\Core\Controller;
 use App\Core\Session;
-use App\Models\StudentclassesModel;
-use App\Models\ClassroomModel;
 use App\Models\AcademicyearsModel;
+use App\Models\AccessLogModel;
+use App\Models\ClassroomModel;
+use App\Models\StudentclassesModel;
 use App\Services\StudentclassesService;
 use Config\Sidebar;
 
@@ -16,6 +19,7 @@ class AdminStudentclassesController extends Controller
     private ClassroomModel $classroomModel;
     private AcademicyearsModel $academicYearsModel;
     private StudentclassesService $studentclassesService;
+    private AccessLogModel $accessLogModel;
 
     public function __construct()
     {
@@ -24,73 +28,97 @@ class AdminStudentclassesController extends Controller
         $this->classroomModel = new ClassroomModel();
         $this->academicYearsModel = new AcademicyearsModel();
         $this->studentclassesService = new StudentclassesService();
+        $this->accessLogModel = new AccessLogModel();
     }
-    public function index($academic_year_id = NULL): void
+
+    public function index(mixed $academic_year_id = null): void
     {
+        $role = (string) Session::get('role', '');
+        $resolvedAyId = $this->studentclassesService->getAcademicyearId($academic_year_id);
+
         $data['page'] = 'Rombel Siswa';
         $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = $_SESSION['role'];
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $data['studentclasses'] = $this->studentclassesService->getStudentCountPerClasss($academic_year_id);
+        $data['full_name'] = (string) Session::get('full_name', '');
+        $data['role'] = $role;
+        $data['sidebar'] = Sidebar::get()[$role] ?? [];
+        $data['studentclasses'] = $this->studentclassesService->getStudentCountPerClasss($resolvedAyId);
         $data['classrooms'] = $this->classroomModel->getClass();
         $data['academic_years'] = $this->academicYearsModel->getAcademicYears();
-        $data['academic_year_id'] = $this->studentclassesService->getAcademicyearId($academic_year_id);
-
+        $data['academic_year_id'] = $resolvedAyId;
 
         $this->renderDashboard('admin/rombel-siswa', $data);
     }
 
-    public function studentByClass($classroom_id, $academic_year_id = null): void
+    public function studentByClass(string $classroom_id, mixed $academic_year_id = null): void
     {
-        $data['page'] = 'Rombel Siswa';
-        $data['classrooms'] = $this->classroomModel->getById($classroom_id);
-        $data['subpage'] = 'Siswa Kelas ' . $data['classrooms']['class_name'];
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = $_SESSION['role'];
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $data['academic_year_id'] = $this->studentclassesService->getAcademicyearId($academic_year_id);
-        $data['academic_years'] = $this->academicYearsModel->getAcademicYears();
-        $data['studentInClass'] = $this->studentclassesModel->getStudentInClassroom($classroom_id, $academic_year_id);
-        $data['students'] = $this->studentclassesModel->getStudentDontHaveClassroom();
+        $classroomId = (int) $classroom_id;
+        $classroom = $this->classroomModel->getById($classroomId);
+        if (!$classroom) {
+            Session::setFlash('error_message', 'Data kelas tidak ditemukan.');
+            $this->redirect('/admin/rombel-siswa');
+        }
 
+        $resolvedAyId = $this->studentclassesService->getAcademicyearId($academic_year_id);
+        $role = (string) Session::get('role', '');
+
+        $data['page'] = 'Rombel Siswa';
+        $data['classrooms'] = $classroom;
+        $data['subpage'] = 'Siswa Kelas ' . $classroom['class_name'];
+        $data['full_name'] = (string) Session::get('full_name', '');
+        $data['role'] = $role;
+        $data['sidebar'] = Sidebar::get()[$role] ?? [];
+        $data['academic_year_id'] = $resolvedAyId;
+        $data['academic_years'] = $this->academicYearsModel->getAcademicYears();
+        $data['studentInClass'] = $this->studentclassesModel->getStudentInClassroom($classroomId, $resolvedAyId);
+        $data['students'] = $this->studentclassesModel->getStudentDontHaveClassroom($resolvedAyId);
 
         $this->renderDashboard('admin/rombel-siswa-kelas', $data);
     }
 
     public function createRombelSiswa(): void
     {
-        if ($this->studentclassesService->create($_POST)) {
-            // Berhasil membuat penugasan guru
-            $this->redirect('/admin/rombel-siswa/class/' . $_POST['classroom_id'] . '/ay/' . $_POST['academic_year_id']);
+        $classroomId = $this->request->postInt('classroom_id');
+        $academicYearId = $this->request->postInt('academic_year_id');
+        $studentIds = $this->request->post('student_id', []);
+
+        $inserted = $this->studentclassesService->create([
+            'student_id' => $studentIds,
+            'classroom_id' => $classroomId,
+            'academic_year_id' => $academicYearId,
+        ]);
+
+        if ($inserted > 0) {
+            $this->accessLogModel->record(
+                (int) Session::get('user_id'),
+                "Menambahkan {$inserted} siswa ke kelas ID #{$classroomId} (TA #{$academicYearId})"
+            );
+            Session::setFlash('success_message', "Berhasil menambahkan {$inserted} siswa ke rombel.");
         } else {
-            // Gagal membuat penugasan guru
-            $this->redirect('/admin/rombel-siswa/class/' . $_POST['classroom_id'] . '/ay/' . $_POST['academic_year_id']);
+            Session::setFlash('error_message', 'Tidak ada siswa yang ditambahkan. Pilih minimal satu siswa.');
         }
 
-        print_r($_POST);
+        if ($classroomId > 0 && $academicYearId > 0) {
+            $this->redirect('/admin/rombel-siswa/class/' . $classroomId . '/ay/' . $academicYearId);
+        }
+        $this->redirect('/admin/rombel-siswa');
     }
 
-    // public function updatePenugasanGuru($id): void
-    // {
-    //     if ($this->studentclassesModel->update($id, $_POST)) {
-    //         // Berhasil mengupdate penugasan guru
-    //         $this->redirect('/admin/penugasan-guru');
-    //     } else {
-    //         // Gagal mengupdate penugasan guru
-    //         $this->redirect('/admin/penugasan-guru');
-    //     }
-    // }
-
-    public function deleteRombelSiswa($id, $classroom_id, $academic_year_id): void
+    public function deleteRombelSiswa(string $id, string $classroom_id, string $academic_year_id): void
     {
-        if ($this->studentclassesModel->delete($id)) {
-            // Berhasil menghapus penugasan guru
-            $this->redirect('/admin/rombel-siswa/class/' . $classroom_id . '/ay/' . $academic_year_id);
+        $targetId = (int) $id;
+        $classroomId = (int) $classroom_id;
+        $academicYearId = (int) $academic_year_id;
+
+        if ($targetId > 0 && $this->studentclassesModel->delete($targetId)) {
+            $this->accessLogModel->record((int) Session::get('user_id'), 'Mengeluarkan siswa dari rombel ID #' . $targetId);
+            Session::setFlash('success_message', 'Siswa berhasil dikeluarkan dari kelas.');
         } else {
-            // Gagal membuat penugasan guru
-            $this->redirect('/admin/rombel-siswa/class/' . $classroom_id . '/ay/' . $academic_year_id);
+            Session::setFlash('error_message', 'Gagal mengeluarkan siswa dari kelas.');
         }
 
+        if ($classroomId > 0 && $academicYearId > 0) {
+            $this->redirect('/admin/rombel-siswa/class/' . $classroomId . '/ay/' . $academicYearId);
+        }
+        $this->redirect('/admin/rombel-siswa');
     }
 }

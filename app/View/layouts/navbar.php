@@ -26,6 +26,19 @@
 
     <!-- Right: Quick Actions & Profile -->
     <ul class="flex items-center gap-2">
+
+        <!-- Action Toggle Dark / Light Theme -->
+        <li>
+            <button
+                type="button"
+                @click="toggleTheme()"
+                :title="darkMode ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
+                :aria-label="darkMode ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
+                class="w-10 h-10 rounded-2xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-amber-400 flex items-center justify-center transition-all cursor-pointer active:scale-95">
+                <i x-show="!darkMode" class="ri-moon-line text-lg"></i>
+                <i x-show="darkMode" x-cloak class="ri-sun-line text-lg text-amber-400"></i>
+            </button>
+        </li>
         
         <!-- Action Search -->
         <li class="relative">
@@ -121,11 +134,11 @@
                 @click="openDropdown = (openDropdown === 'profile' ? null : 'profile')"
                 class="flex items-center gap-2 p-1 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-all cursor-pointer">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-900 via-blue-700 to-sky-500 text-white flex items-center justify-center font-bold text-sm shadow-xs">
-                    <?= strtoupper(substr($full_name ?? 'A', 0, 1)) ?>
+                    <?= e(mb_strtoupper(mb_substr((string) ($full_name ?? 'A'), 0, 1, 'UTF-8'), 'UTF-8')) ?>
                 </div>
                 <div class="hidden md:flex flex-col text-left pr-1">
-                    <span class="text-xs font-bold text-slate-800 dark:text-white leading-tight"><?= htmlspecialchars($full_name ?? 'User') ?></span>
-                    <span class="text-[10px] font-medium text-slate-400 capitalize"><?= htmlspecialchars($role ?? 'Guest') ?></span>
+                    <span class="text-xs font-bold text-slate-800 dark:text-white leading-tight"><?= e($full_name ?? 'User') ?></span>
+                    <span class="text-[10px] font-medium text-slate-400 capitalize"><?= e($role ?? 'Guest') ?></span>
                 </div>
                 <i class="ri-arrow-down-s-line text-slate-400 text-sm hidden sm:block"></i>
             </button>
@@ -161,10 +174,13 @@
                         </a>
                     </li>
                     <li class="border-t border-slate-100 dark:border-slate-700/60 pt-1">
-                        <a href="<?= base_url('/logout') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 transition-colors">
-                            <i class="ri-logout-box-r-line text-base"></i>
-                            <span>Keluar</span>
-                        </a>
+                        <form action="<?= e(base_url('/logout')) ?>" method="POST">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer text-left">
+                                <i class="ri-logout-box-r-line text-base"></i>
+                                <span>Keluar</span>
+                            </button>
+                        </form>
                     </li>
                 </ul>
             </div>
@@ -174,25 +190,51 @@
 </div>
 <!-- menu bar end -->
 
+<?php
+$currentPage = (string) ($page ?? 'Dashboard');
+$currentSubpage = $subpage ?? false;
+$homeUrl = match ((string) ($role ?? '')) {
+    'SuperAdmin' => '/administrator/dashboard',
+    'Admin' => '/admin/dashboard',
+    'Guru' => '/guru/dashboard',
+    'Siswa' => '/siswa/dashboard',
+    default => '/',
+};
+$flashSuccess = get_flash('success_message');
+$flashError = get_flash('error_message');
+?>
 <!-- title page start -->
 <div class="bg-slate-50 dark:bg-slate-900/90 py-5 px-6 md:px-10 md:ml-72 sm:ml-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800 transition-colors duration-300">
     <h2 class="text-lg font-bold text-slate-800 dark:text-white capitalize">
-        <?= htmlspecialchars($subpage == false ? $page : $subpage) ?>
+        <?= e($currentSubpage == false ? $currentPage : $currentSubpage) ?>
     </h2>
     
     <!-- Breadcrumb Navigation -->
     <nav class="flex items-center gap-1.5 text-xs text-slate-400">
-        <a href="<?= base_url('/admin') ?>" class="hover:text-blue-600 dark:hover:text-sky-400 transition-colors">Home</a>
+        <a href="<?= e(base_url($homeUrl)) ?>" class="hover:text-blue-600 dark:hover:text-sky-400 transition-colors">Home</a>
         <i class="ri-arrow-right-s-line text-sm"></i>
-        <a href="#" class="<?= $subpage ? 'hover:text-blue-600 dark:hover:text-sky-400' : 'text-slate-700 dark:text-slate-200 font-semibold' ?> transition-colors">
-            <?= htmlspecialchars($page) ?>
-        </a>
-        <?php if ($subpage): ?>
+        <span class="<?= $currentSubpage ? '' : 'text-slate-700 dark:text-slate-200 font-semibold' ?> transition-colors">
+            <?= e($currentPage) ?>
+        </span>
+        <?php if ($currentSubpage): ?>
             <i class="ri-arrow-right-s-line text-sm"></i>
             <span class="text-slate-700 dark:text-slate-200 font-semibold">
-                <?= htmlspecialchars($subpage) ?>
+                <?= e($currentSubpage) ?>
             </span>
         <?php endif; ?>
     </nav>
 </div>
 <!-- title page end -->
+<?php if ($flashSuccess !== null || $flashError !== null): ?>
+<div x-data="{ showFlash: true }" x-show="showFlash" class="md:ml-72 px-6 md:px-10 pt-4 bg-slate-50 dark:bg-slate-900">
+    <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm font-medium border <?= $flashError !== null ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' ?>">
+        <div class="flex items-center gap-2">
+            <i class="<?= $flashError !== null ? 'ri-error-warning-line' : 'ri-checkbox-circle-line' ?> text-lg"></i>
+            <span><?= e($flashError ?? $flashSuccess) ?></span>
+        </div>
+        <button type="button" @click="showFlash = false" class="p-1 rounded-lg hover:bg-black/5 cursor-pointer" aria-label="Tutup notifikasi">
+            <i class="ri-close-line text-lg"></i>
+        </button>
+    </div>
+</div>
+<?php endif; ?>

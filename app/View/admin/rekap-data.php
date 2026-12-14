@@ -5,16 +5,16 @@
  * Halaman "Rekapitulasi Data" — laporan statistik dan rekapitulasi peran Admin (role Admin).
  */
 $students = is_array($data['students'] ?? null) ? $data['students'] : [];
-$totalStudents = count($students);
-$totalTeachers = is_array($data['totalTeachers'] ?? null) ? (int)$data['totalTeachers'] : 0;
-$totalClassrooms = is_array($data['totalClassrooms'] ?? null) ? (int)$data['totalClassrooms'] : 0;
-$totalSubjects = is_array($data['totalSubjects'] ?? null) ? (int)$data['totalSubjects'] : 0;
+$totalStudents = (int) ($data['totalStudents'] ?? count($students));
+$totalTeachers = (int) ($data['totalTeachers'] ?? 0);
+$totalClassrooms = (int) ($data['totalClassrooms'] ?? 0);
+$totalSubjects = (int) ($data['totalSubjects'] ?? 0);
 
-$classVII = is_array($data['classVII'] ?? null) ? (int)$data['classVII'] : 0;
-$classVIII = is_array($data['classVIII'] ?? null) ? (int)$data['classVIII'] : 0;
-$classIX = is_array($data['classIX'] ?? null) ? (int)$data['classIX'] : 0;
+$classVII = (int) ($data['classVII'] ?? 0);
+$classVIII = (int) ($data['classVIII'] ?? 0);
+$classIX = (int) ($data['classIX'] ?? 0);
 
-$activeYear = $data['activeYear'] ?? null;
+$activeYear = is_array($data['activeYear'] ?? null) ? $data['activeYear'] : null;
 ?>
 
 <!-- main start -->
@@ -225,24 +225,28 @@ $activeYear = $data['activeYear'] ?? null;
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-xs sm:text-sm">
                             <?php if (!empty($students)): ?>
+                                <?php $no = 1; ?>
                                 <?php foreach ($students as $val): ?>
                                     <tr>
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500">
-                                            <?= htmlspecialchars((string)($val['nisn'] ?? '-')) ?>
+                                            <?= $no++ ?>
+                                        </td>
+                                        <td class="px-4 py-4 text-left font-medium text-slate-500 dark:text-slate-400 font-mono text-xs">
+                                            <?= e($val['nisn'] ?? '-') ?>
                                         </td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
-                                            <?= htmlspecialchars((string)($val['full_name'] ?? '-')) ?>
+                                            <?= e($val['full_name'] ?? '-') ?>
                                         </td>
                                         <td class="px-4 py-4">
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 dark:bg-sky-950/40 text-blue-600 dark:text-sky-400 border border-blue-100 dark:border-sky-900/50">
-                                                <?= htmlspecialchars((string)($val['class_name'] ?? '-')) ?>
+                                                <?= e($val['class_name'] ?? '-') ?>
                                             </span>
                                         </td>
                                         <td class="px-4 py-4 text-slate-500 dark:text-slate-400 font-medium">
-                                            <?= htmlspecialchars((string)($val['ay_label'] ?? '-')) ?>
+                                            <?= e($val['academic_year_label'] ?? $val['ay_label'] ?? '-') ?>
                                         </td>
                                         <td class="px-4 py-4">
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                 Aktif
                                             </span>

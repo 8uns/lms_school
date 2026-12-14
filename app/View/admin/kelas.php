@@ -122,7 +122,7 @@ $totalClasses = !empty($data['kelas']) ? count($data['kelas']) : 0;
                                     <tr 
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
                                         x-show="search === '' || 
-                                                '<?= strtolower(addslashes($kelas['class_name'])) ?>'.includes(search.toLowerCase())"
+                                                <?= js_attr(mb_strtolower((string) ($kelas['class_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())"
                                     >
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
@@ -133,7 +133,7 @@ $totalClasses = !empty($data['kelas']) ? count($data['kelas']) : 0;
                                                 <!-- Tombol Ubah -->
                                                 <button
                                                     @click="
-                                                        kelas = {id: '<?= $kelas['id'] ?>', class_name: '<?= addslashes($kelas['class_name']) ?>'}; 
+                                                        kelas = <?= js_attr(['id' => (string) $kelas['id'], 'class_name' => (string) $kelas['class_name']]) ?>; 
                                                         modaledit = true;
                                                     "
                                                     type="button" 
@@ -146,7 +146,7 @@ $totalClasses = !empty($data['kelas']) ? count($data['kelas']) : 0;
                                                 <!-- Tombol Hapus -->
                                                 <button
                                                     @click="
-                                                        kelas = {id: '<?= $kelas['id'] ?>', class_name: '<?= addslashes($kelas['class_name']) ?>'}; 
+                                                        kelas = <?= js_attr(['id' => (string) $kelas['id'], 'class_name' => (string) $kelas['class_name']]) ?>; 
                                                         modaldel = true;
                                                     "
                                                     type="button" 
@@ -188,7 +188,8 @@ $totalClasses = !empty($data['kelas']) ? count($data['kelas']) : 0;
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form action="<?= base_url('/admin/kelas') ?>" method="post" class="w-full max-w-lg">
+        <form action="<?= e(base_url('/admin/kelas')) ?>" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaladd = false">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/60 mb-6">
                     <h6 class="font-bold text-base sm:text-lg text-slate-800 dark:text-white">Tambah Kelas Baru</h6>
@@ -200,7 +201,7 @@ $totalClasses = !empty($data['kelas']) ? count($data['kelas']) : 0;
                 <div class="space-y-4 mb-8">
                     <div>
                         <label class="text-slate-700 dark:text-slate-300 text-xs font-bold uppercase tracking-wider block mb-2">Nama Kelas</label>
-                        <input required name="class_name" type="text" class="border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-100 w-full rounded-xl py-2.5 px-4 text-xs sm:text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Contoh: X IPA 1...">
+                        <input required name="class_name" type="text" class="border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-100 w-full rounded-xl py-2.5 px-4 text-xs sm:text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" placeholder="Contoh: VII A, VIII B, IX C...">
                     </div>
                 </div>
 
@@ -226,7 +227,8 @@ $totalClasses = !empty($data['kelas']) ? count($data['kelas']) : 0;
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form :action="'<?= base_url('/admin/kelas') ?>/' + kelas.id" method="post" class="w-full max-w-lg">
+        <form :action="'<?= e(base_url('/admin/kelas')) ?>/' + kelas.id" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaledit = false">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/60 mb-6">
                     <div>
@@ -279,9 +281,12 @@ $totalClasses = !empty($data['kelas']) ? count($data['kelas']) : 0;
             </div>
 
             <div class="flex items-center gap-3">
-                <a :href="'<?= base_url('/admin/kelas/del') ?>/' + kelas.id" class="flex-1 text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-xl text-white py-2.5 px-4 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
-                    Ya, Hapus
-                </a>
+                <form :action="'<?= e(base_url('/admin/kelas/del')) ?>/' + kelas.id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-xl text-white py-2.5 px-4 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
+                        Ya, Hapus
+                    </button>
+                </form>
 
                 <button
                     @click="modaldel = false"

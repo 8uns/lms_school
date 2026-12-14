@@ -1,19 +1,28 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
 
 class View
 {
-    public static function render(string $view, $data = [])
+    public static function render(string $view, array $data = []): void
     {
-        extract($data);
-        require __DIR__ . "/../View/" . $view . ".php";
+        $normalizedView = ltrim($view, '/');
+        $viewFile = __DIR__ . '/../View/' . $normalizedView . '.php';
+
+        if (!is_file($viewFile)) {
+            throw new \RuntimeException("File view tidak ditemukan: {$normalizedView}");
+        }
+
+        extract($data, EXTR_SKIP);
+        require $viewFile;
     }
 
-    public static function renderPage(string $view, $data = [])
+    public static function renderPage(string $view, array $data = []): void
     {
-        Self::render('layouts/header');
-        Self::render($view, $data);
-        Self::render('layouts/footer');
+        self::render('layouts/header');
+        self::render($view, $data);
+        self::render('layouts/footer');
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
 
 abstract class Controller
@@ -13,15 +15,14 @@ abstract class Controller
         $this->response = new Response();
     }
 
-    public function view(string $view, $model = [])
+    public function view(string $view, array $model = []): void
     {
         View::render($view, $model);
     }
 
-    public function redirect(string $url)
+    public function redirect(string $url): never
     {
-        header("Location: " . base_url($url));
-        exit;
+        Helper::redirect($url);
     }
 
     public function renderDashboard(string $page, array $data = []): void

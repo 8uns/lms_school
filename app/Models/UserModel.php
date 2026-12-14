@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
 
 namespace App\Models;
 
 use App\Core\Database;
-use Exception;
 
 class UserModel
 {
+    private const SAFE_COLUMNS = 'id, username, full_name, role, must_reset_password, is_deleted, created_at';
+    private const ALLOWED_ROLES = ['SuperAdmin', 'Admin', 'Guru', 'Siswa'];
+
     private \PDO $db;
 
     public function __construct()
@@ -15,70 +18,118 @@ class UserModel
         $this->db = Database::getConnection();
     }
 
-    // get data
-    public function findByUsername(string $username)
+    // Hanya dipakai untuk autentikasi login (mengambil hash password)
+    public function findByUsername(string $username): array|false
     {
-        $stmt = $this->db->prepare("SELECT * FROM users WHERE username = ? AND is_deleted = FALSE");
-        $stmt->execute([$username]);
+        $stmt = $this->db->prepare(
+            'SELECT id, username, password, full_name, role, must_reset_password, is_deleted, created_at
+             FROM users
+             WHERE username = ? AND is_deleted = 0
+             LIMIT 1'
+        );
+        $stmt->execute([trim($username)]);
         return $stmt->fetch();
     }
-    public function getById(int $id)
+
+    public function getById(int $id): array|false
     {
-        $stmt = $this->db->prepare("SELECT * FROM users WHERE id = ? AND is_deleted = FALSE");
+        $stmt = $this->db->prepare(
+            'SELECT ' . self::SAFE_COLUMNS . ' FROM users WHERE id = ? AND is_deleted = 0 LIMIT 1'
+        );
         $stmt->execute([$id]);
         return $stmt->fetch();
     }
-    public function getUserAdmin()
+
+    public function getUserAdmin(): array
     {
-        $stmt = $this->db->prepare("SELECT * FROM users WHERE is_deleted = FALSE AND role IN('SuperAdmin', 'Admin')");
-        $stmt->execute();
-        return $stmt->fetchAll();
-    }
-    public function getGuru()
-    {
-        $stmt = $this->db->prepare("SELECT * FROM users WHERE is_deleted = FALSE AND role = 'Guru' ORDER BY full_name");
-        $stmt->execute();
-        return $stmt->fetchAll();
-    }
-    public function getSiswa()
-    {
-        $stmt = $this->db->prepare("SELECT * FROM users WHERE is_deleted = FALSE AND role = 'Siswa'");
+        $stmt = $this->db->prepare(
+            "SELECT " . self::SAFE_COLUMNS . " FROM users WHERE is_deleted = 0 AND role IN ('SuperAdmin', 'Admin') ORDER BY id DESC"
+        );
         $stmt->execute();
         return $stmt->fetchAll();
     }
 
-    // get count data user by role
+    public function getGuru(int $limit = 500, int $offset = 0): array
+    {
+        $limit = max(1, min(1000, $limit));
+        $offset = max(0, $offset);
+        $stmt = $this->db->prepare(
+            "SELECT " . self::SAFE_COLUMNS . " FROM users WHERE is_deleted = 0 AND role = 'Guru' ORDER BY full_name ASC LIMIT ? OFFSET ?"
+        );
+        $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue(2, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function getSiswa(int $limit = 500, int $offset = 0): array
+    {
+        $limit = max(1, min(1000, $limit));
+        $offset = max(0, $offset);
+        $stmt = $this->db->prepare(
+            "SELECT " . self::SAFE_COLUMNS . " FROM users WHERE is_deleted = 0 AND role = 'Siswa' ORDER BY full_name ASC LIMIT ? OFFSET ?"
+        );
+        $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue(2, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function countUsersByRole(string $role): int
     {
-        $stmt = $this->db->prepare("SELECT COUNT(*) as total FROM users WHERE role = ? AND is_deleted = FALSE");
+        if (!in_array($role, self::ALLOWED_ROLES, true)) {
+            return 0;
+        }
+        $stmt = $this->db->prepare('SELECT COUNT(*) AS total FROM users WHERE role = ? AND is_deleted = 0');
         $stmt->execute([$role]);
         $result = $stmt->fetch();
-        return (int)$result['total'];
+        return (int) ($result['total'] ?? 0);
     }
 
-    // create data
-    public function create(array $data)
+    public function countDeletedUsers(): int
     {
+        $stmt = $this->db->query('SELECT COUNT(*) AS total FROM users WHERE is_deleted = 1');
+        $result = $stmt->fetch();
+        return (int) ($result['total'] ?? 0);
+    }
+
+    public function create(array $data): bool
+    {
+        $username = trim((string) ($data['username'] ?? ''));
+        $password = (string) ($data['password'] ?? '');
+        $fullName = trim((string) ($data['full_name'] ?? ''));
+        $role = (string) ($data['role'] ?? '');
+
+        if ($username === '' || $password === '' || $fullName === '' || !in_array($role, self::ALLOWED_ROLES, true)) {
+            return false;
+        }
+        if (mb_strlen($username) > 50 || mb_strlen($fullName) > 100) {
+            return false;
+        }
+
         try {
-            $stmt = $this->db->prepare("INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)");
+            $stmt = $this->db->prepare(
+                'INSERT INTO users (username, password, full_name, role, must_reset_password) VALUES (?, ?, ?, ?, 1)'
+            );
             return $stmt->execute([
-                $data['username'],
-                password_hash($data['password'], PASSWORD_DEFAULT),
-                $data['full_name'],
-                $data['role']
+                $username,
+                password_hash($password, PASSWORD_DEFAULT),
+                $fullName,
+                $role,
             ]);
-        } catch (Exception $e) {
+        } catch (\PDOException $e) {
+            error_log('UserModel::create gagal: ' . $e->getCode());
             return false;
         }
     }
 
-    public function createGuru(array $data)
+    public function createGuru(array $data): bool
     {
         $data['role'] = 'Guru';
         return $this->create($data);
     }
 
-    public function createSiswa(array $data)
+    public function createSiswa(array $data): bool
     {
         $data['role'] = 'Siswa';
         return $this->create($data);
@@ -86,98 +137,143 @@ class UserModel
 
     public function createSiswaFromImport(array $data): bool
     {
-        try {
-            // Tambahkan is_deleted false secara eksplisit jika perlu, 
-            // tapi default DB sudah FALSE
-            $sql = "INSERT INTO users (username, password, full_name, role) 
-                VALUES (:username, :password, :full_name, :role)";
-
-            $stmt = $this->db->prepare($sql);
-            return $stmt->execute([
-                ':username'  => $data['username'],
-                ':password'  => password_hash($data['password'], PASSWORD_DEFAULT),
-                ':full_name' => $data['full_name'],
-                ':role'      => $data['role']
-            ]);
-        } catch (Exception $e) {
-            return false;
-        }
+        $data['role'] = 'Siswa';
+        return $this->create($data);
     }
 
-    // update data
-    public function update(int $id, array $data)
+    /**
+     * Memperbarui data akun dengan pembatasan role target (cegah IDOR lintas role).
+     */
+    public function updateByRole(int $id, array $data, array $allowedTargetRoles): bool
     {
+        $username = trim((string) ($data['username'] ?? ''));
+        $fullName = trim((string) ($data['full_name'] ?? ''));
+        $newRole = (string) ($data['role'] ?? '');
+
+        if ($id <= 0 || $username === '' || $fullName === '' || !in_array($newRole, $allowedTargetRoles, true)) {
+            return false;
+        }
+        if (mb_strlen($username) > 50 || mb_strlen($fullName) > 100) {
+            return false;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($allowedTargetRoles), '?'));
         try {
-            $stmt = $this->db->prepare("UPDATE users SET username = ?, full_name = ?, role = ? WHERE id = ?");
-            return $stmt->execute([
-                $data['username'],
-                $data['full_name'],
-                $data['role'],
-                $id
-            ]);
-        } catch (Exception $e) {
+            $sql = "UPDATE users SET username = ?, full_name = ?, role = ?
+                    WHERE id = ? AND is_deleted = 0 AND role IN ({$placeholders})";
+            $stmt = $this->db->prepare($sql);
+            $params = array_merge([$username, $fullName, $newRole, $id], array_values($allowedTargetRoles));
+            $stmt->execute($params);
+            return $stmt->rowCount() > 0;
+        } catch (\PDOException $e) {
+            error_log('UserModel::updateByRole gagal: ' . $e->getCode());
             return false;
         }
     }
-    public function updateGuru(int $id, array $data)
+
+    public function update(int $id, array $data): bool
+    {
+        return $this->updateByRole($id, $data, ['SuperAdmin', 'Admin']);
+    }
+
+    public function updateGuru(int $id, array $data): bool
     {
         $data['role'] = 'Guru';
-        return $this->update($id, $data);
+        return $this->updateByRole($id, $data, ['Guru']);
     }
-    public function updateSiswa(int $id, array $data)
+
+    public function updateSiswa(int $id, array $data): bool
     {
         $data['role'] = 'Siswa';
-        return $this->update($id, $data);
+        return $this->updateByRole($id, $data, ['Siswa']);
     }
 
-    public function updatePass(int $id, array $data)
+    public function updatePass(int $id, array $data, ?array $allowedTargetRoles = null): bool
     {
-        try {
-            $sql = "UPDATE users SET password = ?";
-            $params = [
-                password_hash($data['password'], PASSWORD_DEFAULT),
-            ];
+        $password = (string) ($data['password'] ?? '');
+        if ($id <= 0 || $password === '') {
+            return false;
+        }
 
-            // Opsional: reset flag must_reset_password
+        try {
+            $sql = 'UPDATE users SET password = ?';
+            $params = [password_hash($password, PASSWORD_DEFAULT)];
+
             if (array_key_exists('must_reset_password', $data)) {
-                $sql .= ", must_reset_password = ?";
-                $params[] = $data['must_reset_password'];
+                $sql .= ', must_reset_password = ?';
+                $params[] = (int) $data['must_reset_password'] ? 1 : 0;
             }
 
-            $sql .= " WHERE id = ?";
+            $sql .= ' WHERE id = ? AND is_deleted = 0';
             $params[] = $id;
 
+            if ($allowedTargetRoles !== null && count($allowedTargetRoles) > 0) {
+                $placeholders = implode(',', array_fill(0, count($allowedTargetRoles), '?'));
+                $sql .= " AND role IN ({$placeholders})";
+                $params = array_merge($params, array_values($allowedTargetRoles));
+            }
+
             $stmt = $this->db->prepare($sql);
-            return $stmt->execute($params);
-        } catch (Exception $e) {
+            $stmt->execute($params);
+            return $stmt->rowCount() > 0;
+        } catch (\PDOException $e) {
+            error_log('UserModel::updatePass gagal: ' . $e->getCode());
             return false;
         }
     }
 
-    public function resetPasswordToDefault(int $id)
+    public function resetPasswordToDefault(int $id, array $allowedTargetRoles = ['Guru', 'Siswa']): bool
     {
+        if ($id <= 0 || empty($allowedTargetRoles)) {
+            return false;
+        }
+
         try {
             $user = $this->getById($id);
-            if (!$user) return false;
-            $stmt = $this->db->prepare("UPDATE users SET password = ?, must_reset_password = TRUE WHERE id = ?");
-            return $stmt->execute([
-                password_hash($user['username'], PASSWORD_DEFAULT),
-                $id
-            ]);
-        } catch (Exception $e) {
+            if (!$user || !in_array($user['role'], $allowedTargetRoles, true)) {
+                return false;
+            }
+
+            $placeholders = implode(',', array_fill(0, count($allowedTargetRoles), '?'));
+            $stmt = $this->db->prepare(
+                "UPDATE users SET password = ?, must_reset_password = 1
+                 WHERE id = ? AND is_deleted = 0 AND role IN ({$placeholders})"
+            );
+            $params = array_merge(
+                [password_hash((string) $user['username'], PASSWORD_DEFAULT), $id],
+                array_values($allowedTargetRoles)
+            );
+            $stmt->execute($params);
+            return $stmt->rowCount() > 0;
+        } catch (\PDOException $e) {
+            error_log('UserModel::resetPasswordToDefault gagal: ' . $e->getCode());
             return false;
         }
     }
 
-
-    // delete data
-    public function delete(int $id)
+    public function deleteByRole(int $id, array $allowedTargetRoles): bool
     {
-        try {
-            $stmt = $this->db->prepare("UPDATE users SET is_deleted = TRUE WHERE id = ?");
-            return $stmt->execute([$id]);
-        } catch (Exception $e) {
+        if ($id <= 0 || empty($allowedTargetRoles)) {
             return false;
         }
+
+        $placeholders = implode(',', array_fill(0, count($allowedTargetRoles), '?'));
+        try {
+            $stmt = $this->db->prepare(
+                "UPDATE users SET is_deleted = 1
+                 WHERE id = ? AND is_deleted = 0 AND role IN ({$placeholders})"
+            );
+            $params = array_merge([$id], array_values($allowedTargetRoles));
+            $stmt->execute($params);
+            return $stmt->rowCount() > 0;
+        } catch (\PDOException $e) {
+            error_log('UserModel::deleteByRole gagal: ' . $e->getCode());
+            return false;
+        }
+    }
+
+    public function delete(int $id): bool
+    {
+        return $this->deleteByRole($id, ['SuperAdmin', 'Admin']);
     }
 }

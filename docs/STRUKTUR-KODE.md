@@ -1,0 +1,146 @@
+# Dokumentasi Struktur & Panduan Membaca Kode (`lms_app`)
+
+Dokumen ini menjelaskan cara kerja internal proyek **LMS Asesmen Digital** agar mudah dipelajari, dirawat, dikembangkan ke fitur baru, maupun diadaptasi untuk deployment ke sekolah lain.
+
+---
+
+## 1. Peta Direktori & Tanggung Jawab
+
+| Direktori / File | Tanggung Jawab | Catatan Penting |
+|---|---|---|
+| `public/index.php` | Gerbang masuk tunggal (*front controller*) | Mengatur timezone WIT, memuat `.env`, header keamanan, global exception handler, lalu memuat `routes/web.php`. |
+| `public/.htaccess` | Aturan rewrite Apache | Mematikan directory listing (`Options -Indexes`) dan mengarahkan semua request non-aset ke `index.php`. |
+| `public/assets/` | Aset statis publik | Hasil build CSS (`style.css`), Alpine.js (`alpine.min.js`), Remixicon, dan gambar. |
+| `routes/web.php` | Daftar seluruh rute URL | Memetakan `METHOD + PATH` → `Controller::method` beserta daftar middleware. |
+| `config/` | Konfigurasi global | `App.php` (identitas & env), `Database.php` (baca `$_ENV`), `Auth.php` (sesi & password), `Sidebar.php` (menu tiap role). |
+| `app/Core/` | Engine MVC custom | Router, Database PDO, Session, Request, Response, Controller dasar, View, Helper, dan fungsi global (`Functions.php`). |
+| `app/Middlewares/` | Penyaring keamanan sebelum Controller | `CsrfMiddleware`, `AuthMiddleware`, `RoleMiddleware`. |
+| `app/Controllers/` | Pengendali request (tipis) | Validasi input, panggil Service/Model, tulis flash message & `access_logs`, lalu render View atau redirect. **Dilarang ada SQL.** |
+| `app/Services/` | Logika bisnis multi-langkah | Autentikasi & rate limit (`AuthService`), impor Excel (`UserService`), rombel (`StudentclassesService`), bank soal (`QuestionBankService`). |
+| `app/Models/` | Satu-satunya lapisan query SQL | Seluruh akses tabel MySQL menggunakan PDO prepared statements (`?` atau `:param`). |
+| `app/View/` | Template antarmuka (HTML + Alpine.js) | Hanya menampilkan data. Semua output wajib di-escape (`e()` / `js_attr()`). Nama file memakai `kebab-case.php`. |
+| `database/migration/` | Skema & migrasi DB | `schema.sql` (`--no-data`) dan file migrasi bernomor (`YYYY_MM_DD_NNN_deskripsi.sql`). |
+| `storage/` | Penyimpanan privat di luar web root | `storage/logs/app.log`, `storage/sessions/`, `storage/cache/login_attempts/`, dan unggahan privat (RPP/materi/tugas). |
+
+---
+
+## 2. Alur Eksekusi Request (Dari Browser ke Layar)
+
+Setiap request HTTP selalu melewati urutan berikut:
+
+```text
+1. public/index.php
+   ├── date_default_timezone_set('Asia/Jayapura')
+   ├── autoload Composer (PSR-4 App\ & Config\ + app/Core/Functions.php)
+   ├── muat .env (Dotenv::safeLoad)
+   ├── pasang header keamanan & set_exception_handler (log ke storage/logs/app.log)
+   └── require routes/web.php
+
+2. routes/web.php → Router::add(...) → Router::run()
+   ├── Router::currentPath() membaca PATH_INFO atau REQUEST_URI (kompatibel php -S, Nginx, Apache)
+   ├── Cocokkan regex #^<path>$# + HTTP method (405 jika path cocok tapi method salah, 404 jika tidak cocok)
+   ├── Jika method POST/PUT/PATCH/DELETE → otomatis jalankan CsrfMiddleware::before()
+   ├── Jalankan setiap middleware rute berurutan:
+   │   ├── AuthMiddleware::before()  → cek login + paksa ke /reset-password jika must_reset_password = 1
+   │   └── RoleMiddleware::before()  → cek in_array($role, $allowedRoles, true) → 403 jika ditolak
+   └── Instansiasi Controller dan panggil method($arg1, $arg2, ...)
+
+3. Controller
+   ├── Baca input via $this->request->postString() / postInt() / post()
+   ├── Panggil Service atau Model (Database::getConnection() otomatis SET time_zone = '+09:00')
+   ├── Catat aktivitas sensitif via AccessLogModel::record()
+   └── Redirect (dengan Session::setFlash) ATAU $this->renderDashboard('folder/nama-view', $data)
+
+4. View::render()
+   ├── extract($data, EXTR_SKIP)
+   └── require app/View/<view>.php (header → sidebar → navbar + flash banner → konten → footer)
+```
+
+---
+
+## 3. Penjelasan Kelas Inti (`app/Core/` & `app/Middlewares/`)
+
+### `app/Core/`
+- **`Database.php`**: Singleton PDO MySQL (`charset=utf8mb4`, `ATTR_ERRMODE => EXCEPTION`, `ATTR_EMULATE_PREPARES => false`) dan langsung mengeksekusi `SET time_zone = '+09:00'` agar `NOW()` MySQL selalu sinkron dengan WIT.
+- **`Router.php`**: Menyimpan dan mencocokkan rute. Menggunakan regex parameter `([0-9]+)` untuk ID numerik. Menjalankan `CsrfMiddleware` otomatis untuk seluruh method yang mengubah state.
+- **`Session.php`**:
+  - Menyimpan file sesi secara aman di `storage/sessions/` (`0700`), bukan direktori publik/temp luar proyek.
+  - Menyetel cookie `HttpOnly`, `SameSite=Lax`, dan `Secure` otomatis saat HTTPS/reverse proxy.
+  - Menyediakan `start()`, `regenerate()` (cegah *session fixation*), `writeClose()` (penting untuk *high concurrency* ujian), `set()`/`get()`, `setFlash()`/`getFlash()`, serta `csrfToken()`/`verifyCsrf()`.
+- **`Request.php`**: Helper pembaca input `post()`, `postString()`, `postInt()`, `get()`, `header()`, `method()`, dan `isAjax()`. Input disimpan apa adanya (**tidak** di-`htmlspecialchars` saat masuk agar simbol pada password/soal tidak rusak).
+- **`Response.php`**: `setStatusCode()` dan `json()` (`application/json; charset=utf-8`).
+- **`Controller.php`**: Kelas abstrak induk semua controller; menyediakan `$this->request`, `$this->response`, `view()`, `redirect()`, `renderDashboard()`, dan `renderPage()`.
+- **`View.php`**: Memuat file dari `app/View/` dengan pengecekan `is_file()` dan `extract($data, EXTR_SKIP)`.
+- **`Helper.php`**: `baseUrl()` (validasi header `Host` & deteksi HTTPS proxy), `redirect()` (cegah *open redirect* ke domain eksternal), `formatRupiah()`, dan `jsonFormat()`.
+
+### Fungsi Helper Global (`app/Core/Functions.php`)
+Selalu tersedia di seluruh Controller dan View karena di-autoload lewat `composer.json`:
+- `base_url(string $path = '')` — membangun URL absolut aplikasi.
+- `get_flash(string $key)` — membaca lalu menghapus flash message satu kali pakai.
+- `e(mixed $value)` — **wajib dipakai** untuk mencetak data ke HTML (`htmlspecialchars(..., ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`).
+- `js_attr(mixed $value)` — **wajib dipakai** untuk menyisipkan data PHP ke dalam atribut Alpine.js (`x-show`, `@click`) agar aman dari Stored XSS dan karakter kutip/baris baru.
+- `csrf_token()` & `csrf_field()` — menghasilkan token dan `<input type="hidden" name="_csrf_token" ...>` untuk seluruh form `POST`.
+- `dd(mixed $data)` — helper debug lokal (otomatis nonaktif saat `APP_ENV=production`).
+
+### `app/Middlewares/`
+- **`CsrfMiddleware.php`**: Memvalidasi `_csrf_token` dari body POST atau header `X-CSRF-Token` (mengembalikan HTTP `419` bila tidak valid).
+- **`AuthMiddleware.php`**: Memastikan sesi login aktif (jika tidak, redirect ke `/login`), serta mengarahkan paksa pengguna dengan `must_reset_password = 1` ke `/reset-password`.
+- **`RoleMiddleware.php`**: Memvalidasi role sesi terhadap daftar role yang diizinkan pada rute (mengembalikan HTTP `403` jika tidak cocok).
+
+---
+
+## 4. Peta Modul Saat Ini (Route → Controller → Service/Model → View)
+
+| Role | Prefix URL | Controller | Service / Model Utama | View (`app/View/`) |
+|---|---|---|---|---|
+| **Publik / Auth** | `/`, `/login`, `/reset-password`, `/logout` | `Auth\AuthController` | `AuthService`, `UserModel`, `AccessLogModel` | `auth/login.php`, `auth/reset-password.php` |
+| **SuperAdmin** | `/administrator/dashboard`, `/user/admin`, `/logs` | `SuperAdmin\SuperAdminDashboardController` | `UserModel`, `AccessLogModel`, `AcademicyearsModel`, `SubjectModel` | `superadmin/dashboard.php`, `user-admin.php`, `logs.php` |
+| **Admin & SuperAdmin** | `/admin/dashboard` | `Admin\AdminDashboardController` | `UserModel`, `ClassroomModel`, `SubjectModel`, `AcademicyearsModel`, `TeacherassignmentsModel`, `AssessmentsModel` | `admin/dashboard.php` |
+| **Admin & SuperAdmin** | `/admin/guru`, `/admin/siswa` (+ `/import`) | `Admin\AdminGuruController`, `AdminSiswaController` | `UserModel`, `UserService`, `AccessLogModel` | `admin/guru.php`, `admin/siswa.php` |
+| **Admin & SuperAdmin** | `/admin/kelas`, `/tahun-ajaran`, `/mata-pelajaran` | `AdminClassroomController`, `AdminAcademicyearsController`, `AdminSubjectController` | `ClassroomModel`, `AcademicyearsModel`, `SubjectModel`, `AccessLogModel` | `admin/kelas.php`, `tahun-ajaran.php`, `mata-pelajaran.php` |
+| **Admin & SuperAdmin** | `/admin/penugasan-guru`, `/rombel-siswa` | `AdminTeacherassignmentsController`, `AdminStudentclassesController` | `TeacherassignmentsModel`, `StudentclassesModel`, `StudentclassesService` | `admin/penugasan-guru.php`, `rombel-siswa.php`, `rombel-siswa-kelas.php` |
+| **Admin & SuperAdmin** | `/admin/kurikulum-rpp`, `/rekap-data` | `Admin\ComingSoonController` | `StudentclassesModel`, `ClassroomModel`, `SubjectModel`, `AcademicyearsModel`, `UserModel` | `admin/kurikulum-rpp.php`, `admin/rekap-data.php` |
+| **Guru** | `/guru/bank-soal` (+ `/ay/{id}`, `/subject/...`, `/store`) | `Guru\GuruBanksoalController` | `QuestionBankService`, `QuestionBankModel`, `TeacherassignmentsModel` | `guru/bank-soal.php`, `guru/bank-soal-detail.php` |
+| **Guru** | `/guru/dashboard`, `/daftar-asesmen`, `/monitoring-ujian`, `/koreksi-manual`, `/daftar-nilai`, `/bahan-ajar`, `/diskusi-materi`, `/akses-perencanaan` | `Guru\GuruDashboardController` | `AcademicyearsModel` *(backend fitur sedang dibangun di Fase 3)* | `guru/*.php` |
+| **Siswa** | `/siswa/dashboard`, `/materi`, `/diskusi`, `/assessment`, `/riwayat`, `/nilai` | `Siswa\SiswaDashboardController` | `StudentclassesModel`, `AcademicyearsModel` *(backend ujian dibangun di Fase 3)* | `siswa/*.php` |
+
+---
+
+## 5. Panduan Menambah Fitur Baru
+
+Setiap menambah fitur baru, ikuti urutan 5 langkah ini agar arsitektur dan keamanan tetap terjaga:
+
+1. **Daftarkan menu & rute:**
+   - Tambahkan item menu (jika perlu) di `config/Sidebar.php`.
+   - Tambahkan rute di `routes/web.php` lengkap dengan `[AuthMiddleware::class, RoleMiddleware::class . ':...']`.
+   - Gunakan `GET` **hanya** untuk membaca halaman/data; semua aksi tambah/ubah/hapus **wajib `POST`** dengan regex ID `([0-9]+)`.
+2. **Buat query di `app/Models/`:**
+   - Wajib gunakan prepared statements (`?` atau `:param`).
+   - Wajib sertakan `is_deleted = 0` pada tabel yang memiliki soft delete (`users`, `classrooms`, `subjects`, `academic_years`, `question_bank`), termasuk saat di-`JOIN`.
+   - Jangan pernah mengambil kolom `users.password` kecuali pada query login.
+3. **Pisahkan logika kompleks di `app/Services/`:**
+   - Transaksi multi-tabel, penilaian, validasi kepemilikan (cegah IDOR), atau pemrosesan file diletakkan di Service.
+4. **Buat Controller tipis di `app/Controllers/<Role>/`:**
+   - Baca input melalui `$this->request`, cek kepemilikan data (IDOR), panggil Service/Model, catat aksi sensitif ke `AccessLogModel`, set `Session::setFlash(...)`, lalu redirect atau `renderDashboard(...)`.
+5. **Buat View di `app/View/<role>/<nama-halaman>.php`:**
+   - Cetak semua data teks dengan `<?= e($var) ?>`.
+   - Sisipkan data ke atribut Alpine.js (`x-show`, `@click`, `x-data`) dengan `<?= js_attr($var) ?>` (**dilarang** memakai `addslashes()`).
+   - Sertakan `<?= csrf_field() ?>` di dalam setiap `<form method="POST">`.
+   - Jika memakai kelas Tailwind baru, jalankan build CSS (`npx tailwindcss -i public/assets/css/input.css -o public/assets/css/style.css`).
+
+---
+
+## 6. Prinsip Keamanan & Kesiapan Multi-Sekolah / Publikasi GitHub
+
+Karena proyek ini dirancang agar dapat dijual/di-deploy ke lebih dari satu sekolah dan berpotensi dibuka ke publik di GitHub:
+
+1. **Pisahkan Data & Konfigurasi Sekolah dari Kode:**
+   - Semua kredensial database, nama aplikasi, dan URL disimpan di `.env` (sudah masuk `.gitignore`).
+   - Di tahap penyempurnaan produk (white-label), nama sekolah, logo, dan zona waktu pada tampilan (`sidebar.php`, `navbar.php`, `login.php`, `cooming-soon.php`) sebaiknya dibaca dari `config/App.php` / `.env` agar mengganti identitas sekolah tidak perlu mengedit file view satu per satu.
+2. **Lindungi Privasi Data Siswa & Guru:**
+   - **Jangan pernah** meng-commit `.env`, file dump SQL yang berisi `INSERT` data nyata, maupun isi folder `storage/`.
+   - Gunakan `mysqldump --no-data` setiap kali memperbarui `database/migration/schema.sql`.
+3. **Verifikasi Sebelum Rilis/Deploy:**
+   - Pastikan `APP_ENV=production` pada `.env` server produksi agar stack trace dan `dd()` nonaktif.
+   - Jalankan `php -l` untuk setiap file PHP yang diubah dan pastikan folder `storage/` memiliki izin tulis PHP-FPM namun tidak dapat diakses langsung lewat web server.
+   - Jika repositori kelak diubah menjadi publik di GitHub, tambahkan file `LICENSE` sesuai model bisnis (mis. lisensi komersial atau open-source) dan pastikan riwayat commit bebas kredensial/data sekolah klien.

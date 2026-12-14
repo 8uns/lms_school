@@ -1,201 +1,139 @@
-# 📚 Learning Management System (LMS) App
+# LMS Asesmen Digital — SMP Negeri 1 Halmahera Barat (`lms_app`)
 
-**###English**
+Aplikasi web **Learning Management System (LMS) & Asesmen Digital** untuk **SMP Negeri 1 Halmahera Barat**. Dirancang menggunakan arsitektur **Custom PHP MVC** tanpa framework, dengan fokus pada keamanan, pemisahan hak akses berbasis peran, dan kesiapan *high concurrency* saat ujian sekolah berlangsung (target hingga 500 siswa bersamaan).
 
-**
-
-A web-based **LMS** application designed to manage digital teaching and learning activities. This system supports academic data management, learning material distribution, and online assessments with a strict user role-based access control.
-
----
-
-## 🛠️ Tech Stack
-- **Core Engine:** Custom PHP MVC Framework
-- **Frontend:** Tailwind CSS, Alpine.js
-- **Icons:** Remix Icon
-- **Database:** MySQL
-- **Dependency Management:** Composer & NPM
+- **Zona Waktu:** WIT (`Asia/Jayapura`, `UTC+9`)
+- **Database:** MySQL 8.0 (`lms_school_db`, InnoDB, `utf8mb4`)
 
 ---
 
-## 📂 Directory Structure
+## Tech Stack
 
-This project follows the **MVC (Model-View-Controller)** pattern to separate business logic from the user interface:
-
-- `app/Controllers`: Request handling logic based on user roles.
-- `app/Core`: Core framework engine (Router, Session, Database, etc.).
-- `app/Models`: Direct interaction with database tables.
-- `app/View`: UI template files (Layouts & Components).
-- `config/`: Global application configurations.
-- `public/`: Primary entry point (`index.php`) and static assets.
-- `routes/`: Application URL path definitions.
+- **Backend:** PHP 8.5 (Custom MVC, PDO prepared statements)
+- **Dependensi PHP (Composer):**
+  - `vlucas/phpdotenv` — manajemen konfigurasi `.env`
+  - `phpoffice/phpspreadsheet` — impor data siswa dari Excel (`.xlsx`/`.xls`)
+- **Frontend:** Tailwind CSS v4, Alpine.js v3, Remixicon (seluruh aset disajikan lokal untuk keandalan jaringan LAN/offline sekolah)
+- **Web Server:** Nginx + PHP-FPM (produksi), `php -S` (pengembangan lokal)
 
 ---
 
-## 📑 Database Schema (Entity Relationship)
+## Ringkasan Struktur Direktori
 
-The system features an interconnected database structure to support academic history:
+```text
+lms_app/
+├── app/
+│   ├── Controllers/     # Penerima request per peran (Auth, SuperAdmin, Admin, Guru, Siswa)
+│   ├── Core/            # Engine inti (Router, Database, Session, Request, Response, View, Helper, Functions)
+│   ├── Middlewares/     # Filter keamanan (AuthMiddleware, RoleMiddleware, CsrfMiddleware)
+│   ├── Models/          # Satu-satunya lapisan query SQL (PDO)
+│   ├── Services/        # Logika bisnis multi-langkah (Auth, Impor Siswa, Rombel, Bank Soal)
+│   └── View/            # Template antarmuka per peran & layouts/ bersama (kebab-case.php)
+├── config/              # Konfigurasi aplikasi, database, autentikasi, dan menu sidebar per role
+├── database/
+│   ├── migration/       # Skema database & file migrasi bernomor
+│   └── seeders/         # Seeder akun awal (khusus CLI)
+├── public/              # Document root (index.php, .htaccess, aset CSS/JS/gambar)
+├── routes/              # Definisi seluruh rute aplikasi (web.php)
+├── storage/             # Log aplikasi, sesi PHP, cache rate-limit, dan file privat
+└── tests/               # Pengujian
+```
 
-### Core Tables:
-- **Users**: User credentials (SuperAdmin, Admin, Teacher, Student).
-- **Academic Years**: Odd/Even semesters and active academic periods.
-- **Subjects & Classrooms**: Master data for subjects and classes.
-- **Teacher Assignments**: Mapping teachers to specific subjects and classes.
-- **Assessments**: Exam data, question banks, and student results.
+### Alur Kerja Request
 
----
-
-## 🚀 Features & Development Status
-
-### 1. Basic & Security
-- [x] **Authentication**: Login, Register (Role Selection), Session Management.
-- [x] **Authorization**: Route protection middleware & dedicated dashboards for each role.
-- [x] **UX**: Flash messages & Role-based redirection.
-- [ ] **Security**: XSS Protection, Password Hashing, Soft Delete, Access Logging.
-
-### 2. Role-Based Features
-#### **Super Admin**
-- [x] Manage Admin accounts.
-- [ ] System Log Monitoring & Force Logout.
-- [ ] Database Backup, Recovery, & Soft Delete Restoration.
-
-#### **Admin**
-- [x] Manage Teachers, Students, Classes, & Subjects.
-- [x] Manage Academic Years & Teacher Assignments (Mapping Teacher-Subject-Class).
-- [ ] Student Class Assignment (Roster) & Lesson Plan (RPP) uploads.
-
-#### **Teacher**
-- [ ] Access Lesson Plans & Upload Learning Materials (Draft/Publish).
-- [ ] Monitor Material Views & Discussion/Comment sections.
-- [ ] Question Bank Management (Supports previous years' questions).
-- [ ] Assessment Execution (Auto-graded for Multiple Choice, Manual for Essay).
-
-#### **Student**
-- [ ] Access Learning Materials & participate in discussions.
-- [ ] Take Assessments & view personal grades.
+```text
+Browser → public/index.php → routes/web.php → Router
+       → CsrfMiddleware (otomatis untuk POST/PUT/PATCH/DELETE)
+       → AuthMiddleware (+ cek wajib ganti password)
+       → RoleMiddleware (cek hak akses role)
+       → Controller → (Service) → Model (PDO) → View
+```
 
 ---
 
-## ⚙️ Installation
+## Peran & Hak Akses
 
-1. **Clone Repository**
+| Peran | Ruang Lingkup Utama |
+|---|---|
+| **SuperAdmin** | Pengelolaan akun Admin, monitoring log akses (`access_logs`), pemulihan/maintenance sistem, serta seluruh menu operasional **Admin** |
+| **Admin** | Tahun ajaran (per semester), kelas, mata pelajaran, akun Guru & Siswa (termasuk impor Excel), rombel siswa, penugasan guru, RPP, dan rekapitulasi data |
+| **Guru** | Bank soal, pembuatan & publikasi asesmen, monitoring ujian, koreksi manual, daftar nilai, bahan ajar, diskusi materi, dan akses RPP |
+| **Siswa** | Melihat materi & diskusi, mengerjakan asesmen sesuai jadwal server, riwayat ujian, dan melihat nilai |
+
+---
+
+## Status Pengembangan
+
+### Fondasi & Keamanan
+- [x] Autentikasi login, rate limiting login, regenerasi ID sesi, dan wajib ganti password (`must_reset_password`)
+- [x] Otorisasi berbasis role (`AuthMiddleware`, `RoleMiddleware`) dan proteksi IDOR pada manajemen user & bank soal
+- [x] Proteksi CSRF otomatis pada seluruh endpoint mutasi (`CsrfMiddleware` + `csrf_field()`)
+- [x] Perlindungan XSS (`e()` & `js_attr()`), `HttpOnly`/`SameSite=Lax`/`Secure` cookie sesi, sinkronisasi waktu WIT (`+09:00`), dan pencatatan aktivitas sensitif ke `access_logs`
+- [x] Validasi upload Excel impor siswa (MIME asli, ekstensi, batas ukuran 5 MB, batas baris)
+
+### Fitur per Peran
+- **SuperAdmin**
+  - [x] Dashboard statistik riil, manajemen akun Admin, Monitoring Log System (`access_logs`), serta akses menu Admin
+  - [ ] Force Logout User, Restore Deleted Data, Backup & Restore Database
+- **Admin**
+  - [x] Master data: Tahun Ajaran, Kelas, Mata Pelajaran, Akun Guru, Akun Siswa (+ impor Excel)
+  - [x] Penugasan Guru, Rombel Siswa, dan Rekapitulasi Data
+  - [ ] Duplikasi rombel & penugasan antar semester, CRUD Kurikulum/RPP (`lesson_plans`), ekspor laporan
+- **Guru**
+  - [x] Bank Soal (daftar per penugasan, detail soal, tambah butir soal PG & Esai)
+  - [ ] Ubah/hapus Bank Soal (+ proteksi soal pada asesmen `Publish`), Daftar Asesmen, Monitoring Ujian, Koreksi Manual, Daftar Nilai, Bahan Ajar, Diskusi Materi, Akses Perencanaan
+- **Siswa**
+  - [x] Routing & kerangka antarmuka (Dashboard, Materi, Diskusi, Ujian, Riwayat, Nilai)
+  - [ ] Mesin pengerjaan ujian (timer server, simpan jawaban idempoten, penilaian otomatis PG), baca materi & diskusi
+
+---
+
+## Instalasi & Menjalankan Lokal
+
+### Prasyarat
+- PHP 8.5+ dengan ekstensi `pdo_mysql`, `mbstring`, `fileinfo`, `zip`
+- MySQL 8.0+
+- Composer & Node.js (npm)
+
+### Langkah Setup
+1. **Pasang dependensi PHP & frontend:**
    ```bash
-   git clone [https://github.com/username/lms_app.git](https://github.com/username/lms_app.git)
-   cd lms_app
-
-2. **Install Dependencies**
-   ```
    composer install
    npm install
-
-3. **Database Configuration**
-   Create a new database in MySQL.
-   Import the schema file located at database/migration/schema.sql.
-   Update your configuration in config/Database.php or your .env file.
-
-5. **Run Application**
    ```
-   php -S localhost:8000 -t public
+2. **Konfigurasi environment:**
+   Buat file `.env` di root proyek (jangan di-commit ke Git) dengan variabel berikut:
+   ```env
+   APP_NAME="LMS SMP N 1 Halbar"
+   APP_URL=http://localhost:8888
+   APP_ENV=local
 
-
-
----
----
-
-**###Indonesian**
-
-**
-
-Aplikasi **LMS** berbasis web yang dirancang untuk mengelola kegiatan belajar mengajar secara digital. Sistem ini mendukung pengelolaan data akademik, distribusi bahan ajar, hingga pelaksanaan asesmen (ujian) online dengan sistem peran pengguna yang ketat.
-
----
-
-## 🛠️ Tech Stack
-- **Core Engine:** Custom PHP MVC Framework
-- **Frontend:** Tailwind CSS, Alpine.js
-- **Icons:** Remix Icon
-- **Database:** MySQL
-- **Dependency Management:** Composer & NPM
-
----
-
-## 📂 Struktur Direktori
-
-Proyek ini menggunakan pola **MVC (Model-View-Controller)** untuk memisahkan logika bisnis dengan tampilan:
-
-- `app/Controllers`: Logika penanganan request berdasarkan peran.
-- `app/Core`: Core engine framework (Router, Session, Database, dll).
-- `app/Models`: Interaksi langsung dengan tabel database.
-- `app/View`: File template UI (Layouts & Components).
-- `config/`: Konfigurasi global aplikasi.
-- `public/`: Entry point utama (`index.php`) dan aset statis.
-- `routes/`: Definisi jalur URL aplikasi.
-
----
-
-## 📑 Skema Database (Entity Relationship)
-
-Sistem ini memiliki struktur database yang saling berelasi untuk mendukung riwayat akademik:
-
-
-
-### Tabel Utama:
-- **Users**: Pengguna (SuperAdmin, Admin, Guru, Siswa).
-- **Academic Years**: Semester ganjil/genap dan tahun aktif.
-- **Subjects & Classrooms**: Data master mata pelajaran dan rombel.
-- **Teacher Assignments**: Penugasan guru di kelas dan mapel tertentu.
-- **Assessments**: Data ujian, bank soal, dan hasil jawaban siswa.
-
----
-
-## 🚀 Fitur & Status Pengembangan
-
-### 1. Basic & Security
-- [x] **Authentication**: Login, Register (Role Selection), Session Management.
-- [x] **Authorization**: Middleware proteksi route & Dashboard terpisah tiap role.
-- [x] **UX**: Flash messages & Role-based redirect.
-- [ ] **Security**: XSS Protection, Password Hashing, Soft Delete, Access Logging.
-
-### 2. Fitur Berdasarkan Peran
-#### **Super Admin**
-- [x] Manajemen Akun Admin.
-- [ ] Monitoring Log System & Force Logout.
-- [ ] Database Backup, Recovery, & Restore Soft Delete.
-
-#### **Admin**
-- [x] Manajemen Guru, Siswa, Kelas, & Mata Pelajaran.
-- [x] Manajemen Tahun Ajaran & Penugasan Guru (Mapping Guru-Mapel-Kelas).
-- [ ] Penentuan Kelas Siswa (Rombel) & Upload RPP.
-
-#### **Guru**
-- [ ] Akses RPP & Upload Bahan Ajar (Draft/Publish).
-- [ ] Monitoring Viewer Bahan Ajar & Kolom Diskusi/Komentar.
-- [ ] Manajemen Bank Soal (Mendukung soal tahun sebelumnya).
-- [ ] Pelaksanaan Asesmen (Otomatis untuk PG, Manual untuk Esai).
-
-#### **Siswa**
-- [ ] Akses Bahan Ajar & Partisipasi Diskusi.
-- [ ] Mengikuti Asesmen & Melihat Hasil Nilai Mandiri.
-
----
-
-## ⚙️ Instalasi
-
-1. **Clone Repository**
+   DB_HOST=127.0.0.1
+   DB_USER=root
+   DB_PASS=
+   DB_NAME=lms_school_db
    ```
-   git clone [https://github.com/username/lms_app.git](https://github.com/username/lms_app.git)
-
-2. **Install Dependensi**
+3. **Siapkan database MySQL:**
+   Buat database `lms_school_db` (charset `utf8mb4`), lalu impor struktur tabel dari `database/migration/schema.sql`.
+4. **Buat akun SuperAdmin awal (opsional, via CLI):**
+   ```bash
+   php database/seeders/UserSeeder.php <username> <password>
    ```
-   composer install
-   npm install
-
-3. **Konfigurasi Database**
-   Buat database baru di MySQL.
-   Import file database/migration/schema.sql.
-   Sesuaikan konfigurasi di config/Database.php atau .env.
-
-4. **Jalankan Aplikasi**
+5. **Jalankan server lokal (terminal 1):**
+   ```bash
+   php -S localhost:8888 -t public
    ```
-   php -S localhost:8000 -t public
+6. **Build CSS Tailwind saat mengubah tampilan (terminal 2):**
+   ```bash
+   npx tailwindcss -i public/assets/css/input.css -o public/assets/css/style.css --watch
+   ```
 
+### Perintah Berguna Lainnya
+- Cek sintaks PHP: `php -l <path/file.php>`
+- Build CSS satu kali (produksi): `npx tailwindcss -i public/assets/css/input.css -o public/assets/css/style.css`
+- Ekspor skema DB tanpa data: `mysqldump -u root -p --no-data lms_school_db > database/migration/schema.sql`
 
+---
+
+## Dokumentasi Lanjutan
+- [docs/STRUKTUR-KODE.md](docs/STRUKTUR-KODE.md) — panduan membaca kode, penjelasan engine `app/Core/` & middleware, peta lengkap modul, cara menambah fitur baru, serta catatan deployment multi-sekolah.

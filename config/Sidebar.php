@@ -83,6 +83,75 @@ class Sidebar
                     'icon' => 'ri-hard-drive-3-fill',
                     'sublabel' => false
                 ],
+
+                // Menu operasional Admin yang juga dapat diakses oleh SuperAdmin
+                [
+                    'CategoryLabel' => 'Manajemen Akademik',
+                ],
+                [
+                    'label' => 'Dashboard Admin',
+                    'url' => '/admin/dashboard',
+                    'icon' => 'ri-bar-chart-box-fill',
+                    'sublabel' => false,
+                ],
+                [
+                    'label' => 'Penugasan Guru',
+                    'url' => '/admin/penugasan-guru',
+                    'icon' => 'ri-info-card-fill',
+                    'sublabel' => false,
+                ],
+                [
+                    'label' => 'Rombel Siswa',
+                    'url' => '/admin/rombel-siswa',
+                    'icon' => 'ri-group-3-fill',
+                    'sublabel' => false,
+                ],
+                [
+                    'label' => 'Kurikulum/RPP',
+                    'url' => '/admin/kurikulum-rpp',
+                    'icon' => 'ri-book-read-fill',
+                    'sublabel' => false,
+                ],
+
+                [
+                    'CategoryLabel' => 'Master Data',
+                ],
+                [
+                    'label' => 'Akun Guru',
+                    'url' => '/admin/guru',
+                    'icon' => 'ri-user-2-fill',
+                    'sublabel' => false,
+                ],
+                [
+                    'label' => 'Akun Siswa',
+                    'url' => '/admin/siswa',
+                    'icon' => 'ri-user-5-fill',
+                    'sublabel' => false,
+                ],
+                [
+                    'label' => 'Kelas',
+                    'url' => '/admin/kelas',
+                    'icon' => 'ri-home-6-fill',
+                    'sublabel' => false,
+                ],
+                [
+                    'label' => 'Tahun Ajaran',
+                    'url' => '/admin/tahun-ajaran',
+                    'icon' => 'ri-calendar-fill',
+                    'sublabel' => false,
+                ],
+                [
+                    'label' => 'Mata Pelajaran',
+                    'url' => '/admin/mata-pelajaran',
+                    'icon' => 'ri-book-2-fill',
+                    'sublabel' => false,
+                ],
+                [
+                    'label' => 'Rekapitulasi Data',
+                    'url' => '/admin/rekap-data',
+                    'icon' => 'ri-file-3-fill',
+                    'sublabel' => false,
+                ],
             ],
             // ADMIN SIDEBAR
             'Admin' => [

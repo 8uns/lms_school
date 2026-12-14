@@ -8,29 +8,33 @@ $portal_title = 'Asesmen SMPN 1 HALBAR';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Coming Soon — <?= htmlspecialchars($portal_title, ENT_QUOTES, 'UTF-8') ?></title>
-
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Coming Soon — <?= e($portal_title) ?></title>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-        };
+        (function () {
+            const saved = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
     </script>
-
-    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="<?= e(base_url('/assets/css/remixicon/remixicon.css')) ?>">
+    <link rel="stylesheet" href="<?= e(base_url('/assets/css/style.css')) ?>">
+    <script type="module" src="<?= e(base_url('/assets/js/alpine.min.js')) ?>"></script>
 </head>
 <body class="antialiased selection:bg-blue-600 selection:text-white">
 
 <div 
     x-data="{ 
-        darkMode: localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches),
+        darkMode: document.documentElement.classList.contains('dark'),
         toggleTheme() {
             this.darkMode = !this.darkMode;
+            document.documentElement.classList.toggle('dark', this.darkMode);
             localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
         }
     }"
-    :class="{ 'dark': darkMode }"
 >
     <div class="bg-slate-100 dark:bg-slate-900 min-h-screen flex items-center justify-center p-4 transition-colors duration-300 relative">
 

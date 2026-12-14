@@ -16,9 +16,18 @@ $subpage -> subhalaman aktif
     
     <div>
         <!-- Brand / Logo Header -->
+        <?php
+            $sidebarHomeUrl = match ((string) ($data['role'] ?? '')) {
+                'SuperAdmin' => '/administrator/dashboard',
+                'Admin' => '/admin/dashboard',
+                'Guru' => '/guru/dashboard',
+                'Siswa' => '/siswa/dashboard',
+                default => '/',
+            };
+        ?>
         <div class="flex items-center justify-between pb-2 pt-0 px-2 border-b border-slate-100 dark:border-slate-700/60 mb-4">
-            <a href="<?= base_url('/dashboard') ?>" class="flex items-center gap-3">
-                <img src="<?= base_url('/assets/images/kemdikbud.png') ?>" alt="Logo Kemdikbud" class="w-9 h-9 rounded-xl object-contain">
+            <a href="<?= e(base_url($sidebarHomeUrl)) ?>" class="flex items-center gap-3">
+                <img src="<?= e(base_url('/assets/images/kemdikbud.png')) ?>" alt="Logo Kemdikbud" class="w-9 h-9 rounded-xl object-contain">
                 <div class="flex flex-col">
                     <span class="text-base font-extrabold text-slate-800 dark:text-white leading-tight">LMS Asesmen</span>
                     <span class="text-[10px] text-slate-400 font-medium">SMP N 1 Halbar</span>
@@ -67,7 +76,7 @@ $subpage -> subhalaman aktif
                         <!-- Submenu List -->
                         <div 
                             x-show="submenuOpen" 
-                            x-collapse 
+                            x-transition 
                             class="pl-9 pr-1 py-1 space-y-1 relative before:absolute before:left-5 before:top-2 before:bottom-2 before:w-px before:bg-slate-200 dark:before:bg-slate-700">
                             <?php foreach ($sidebar['sublabel'] as $sublabel): ?>
                                 <?php $isSubActive = ($sublabel['label'] == $data['subpage']); ?>

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\AcademicyearsModel;
@@ -16,35 +18,48 @@ class StudentclassesService
         $this->studentclassesModel = new StudentclassesModel();
     }
 
-    public function getAcademicyearId($academic_year_id = NULL)
+    public function getAcademicyearId(mixed $academicYearId = null): int
     {
-
-        if (is_null($academic_year_id)) {
-            return $this->academicYearsModel->getActiveAcademicYears()['id'];
+        if ($academicYearId === null || $academicYearId === '' || (int) $academicYearId <= 0) {
+            return $this->academicYearsModel->getActiveId();
         }
-        return $academic_year_id;
+        return (int) $academicYearId;
     }
 
-    public function getStudentCountPerClasss($academic_year_id = null)
+    public function getStudentCountPerClasss(mixed $academicYearId = null): array
     {
-
-        if (is_null($academic_year_id)) {
+        $resolvedId = $this->getAcademicyearId($academicYearId);
+        if ($resolvedId <= 0) {
             return $this->studentclassesModel->getStudentCountPerClasssYearActive();
         }
-        return $this->studentclassesModel->getStudentCountPerClasssYearId($academic_year_id);
+        return $this->studentclassesModel->getStudentCountPerClasssYearId($resolvedId);
     }
 
-    public function create($data)
+    public function create(array $data): int
     {
-        if (!empty($data['student_id'])) {
-            foreach ($data['student_id'] as $id) {
-                $payload = [
-                    'student_id'       => $id,
-                    'classroom_id'     => $data['classroom_id'],
-                    'academic_year_id' => $data['academic_year_id']
-                ];
-                $this->studentclassesModel->create($payload);
+        $studentIds = $data['student_id'] ?? [];
+        $classroomId = (int) ($data['classroom_id'] ?? 0);
+        $academicYearId = (int) ($data['academic_year_id'] ?? 0);
+
+        if (!is_array($studentIds) || empty($studentIds) || $classroomId <= 0 || $academicYearId <= 0) {
+            return 0;
+        }
+
+        $inserted = 0;
+        foreach ($studentIds as $studentId) {
+            $sid = (int) $studentId;
+            if ($sid <= 0) {
+                continue;
+            }
+            if ($this->studentclassesModel->create([
+                'student_id' => $sid,
+                'classroom_id' => $classroomId,
+                'academic_year_id' => $academicYearId,
+            ])) {
+                $inserted++;
             }
         }
+
+        return $inserted;
     }
 }

@@ -1,71 +1,94 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Admin;
 
 use App\Core\Controller;
 use App\Core\Session;
+use App\Models\AccessLogModel;
 use App\Models\UserModel;
 use Config\Sidebar;
 
 class AdminGuruController extends Controller
 {
     private UserModel $userModel;
+    private AccessLogModel $accessLogModel;
 
     public function __construct()
     {
         parent::__construct();
         $this->userModel = new UserModel();
+        $this->accessLogModel = new AccessLogModel();
     }
+
     public function index(): void
     {
+        $role = (string) Session::get('role', '');
         $data['page'] = 'Akun Guru';
         $data['subpage'] = false;
-        $data['full_name'] = Session::get('full_name');
-        $data['role'] = Session::get('role');
-        $data['sidebar'] = Sidebar::get()[$_SESSION['role']];
+        $data['full_name'] = (string) Session::get('full_name', '');
+        $data['role'] = $role;
+        $data['sidebar'] = Sidebar::get()[$role] ?? [];
         $data['user'] = $this->userModel->getGuru();
         $this->renderDashboard('admin/guru', $data);
     }
 
     public function createGuru(): void
     {
-        if ($this->userModel->createGuru($_POST)) {
-            // Berhasil membuat admin
-            $this->redirect('/admin/guru');
+        $payload = [
+            'username' => $this->request->postString('username'),
+            'full_name' => $this->request->postString('full_name'),
+            'password' => (string) ($this->request->post('password') ?? ''),
+        ];
+
+        if ($this->userModel->createGuru($payload)) {
+            $this->accessLogModel->record((int) Session::get('user_id'), 'Menambah akun guru: ' . $payload['username']);
+            Session::setFlash('success_message', 'Akun guru berhasil ditambahkan.');
         } else {
-            // Gagal membuat admin
-            $this->redirect('/admin/guru');
+            Session::setFlash('error_message', 'Gagal menambahkan akun guru. Pastikan data valid dan username belum dipakai.');
         }
+        $this->redirect('/admin/guru');
     }
 
-    public function updateGuru($id): void
+    public function updateGuru(string $id): void
     {
-        if ($this->userModel->updateGuru($id, $_POST)) {
-            // Berhasil mengupdate guru
-            $this->redirect('/admin/guru');
+        $targetId = (int) $id;
+        $payload = [
+            'username' => $this->request->postString('username'),
+            'full_name' => $this->request->postString('full_name'),
+        ];
+
+        if ($targetId > 0 && $this->userModel->updateGuru($targetId, $payload)) {
+            $this->accessLogModel->record((int) Session::get('user_id'), 'Mengubah akun guru ID #' . $targetId);
+            Session::setFlash('success_message', 'Data guru berhasil diperbarui.');
         } else {
-            // Gagal mengupdate guru
-            $this->redirect('/admin/guru');
+            Session::setFlash('error_message', 'Gagal memperbarui data guru.');
         }
+        $this->redirect('/admin/guru');
     }
 
-    public function deleteGuru($id): void
+    public function deleteGuru(string $id): void
     {
-        if ($this->userModel->delete($id)) {
-            // Berhasil menghapus guru
-            $this->redirect('/admin/guru');
+        $targetId = (int) $id;
+        if ($targetId > 0 && $this->userModel->deleteByRole($targetId, ['Guru'])) {
+            $this->accessLogModel->record((int) Session::get('user_id'), 'Menghapus akun guru ID #' . $targetId);
+            Session::setFlash('success_message', 'Akun guru berhasil dihapus.');
         } else {
-            // Gagal menghapus guru
-            $this->redirect('/admin/guru');
+            Session::setFlash('error_message', 'Gagal menghapus akun guru.');
         }
+        $this->redirect('/admin/guru');
     }
 
-    public function resetPassword($id): void
+    public function resetPassword(string $id): void
     {
-        if ($this->userModel->resetPasswordToDefault($id)) {
-            $this->redirect('/admin/guru');
+        $targetId = (int) $id;
+        if ($targetId > 0 && $this->userModel->resetPasswordToDefault($targetId, ['Guru'])) {
+            $this->accessLogModel->record((int) Session::get('user_id'), 'Reset password guru ID #' . $targetId);
+            Session::setFlash('success_message', 'Password guru berhasil direset ke username default.');
         } else {
-            $this->redirect('/admin/guru');
+            Session::setFlash('error_message', 'Gagal mereset password guru.');
         }
+        $this->redirect('/admin/guru');
     }
 }

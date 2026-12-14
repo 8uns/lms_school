@@ -103,8 +103,8 @@ $totalSeluruhSoal = array_reduce($data['question_subject'] ?? [], function ($car
                                 @change="if ($event.target.value) window.location.href = $event.target.value">
                                 <?php if (!empty($data['academic_years'])): ?>
                                     <?php foreach ($data['academic_years'] as $val): ?>
-                                        <option <?= isset($data['academic_year_id']) && $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= base_url('/guru/bank-soal/ay/') . $val['id'] ?>">
-                                            T.A. <?= $val['year_name'] . ' - ' . $val['semester'] ?>
+                                        <option <?= isset($data['academic_year_id']) && $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= e(base_url('/guru/bank-soal/ay/' . (int) $val['id'])) ?>">
+                                            T.A. <?= e($val['year_name'] . ' - ' . $val['semester']) ?>
                                         </option>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
@@ -149,8 +149,8 @@ $totalSeluruhSoal = array_reduce($data['question_subject'] ?? [], function ($car
                                     <tr
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
                                         x-show="search === '' || 
-                                                '<?= strtolower(addslashes($val['subject_name'])) ?>'.includes(search.toLowerCase()) || 
-                                                '<?= strtolower(addslashes($val['class_name'])) ?>'.includes(search.toLowerCase())">
+                                                <?= js_attr(mb_strtolower((string) ($val['subject_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase()) || 
+                                                <?= js_attr(mb_strtolower((string) ($val['class_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())">
                                         
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         

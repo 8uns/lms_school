@@ -1,13 +1,4 @@
-<div
-    x-data="{
-        darkMode: localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches),
-        toggleTheme() {
-            this.darkMode = !this.darkMode;
-            localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
-        }
-    }"
-    :class="{ 'dark': darkMode }"
->
+<div>
     <div class="bg-slate-100 dark:bg-slate-900 min-h-screen flex items-center justify-center p-4 transition-colors duration-300 relative">
 
         <!-- Tombol Manual Toggle Theme -->
@@ -45,7 +36,8 @@
             </div>
 
             <!-- Form -->
-            <form action="<?= base_url('/reset-password') ?>" method="POST" class="space-y-5">
+            <form action="<?= e(base_url('/reset-password')) ?>" method="POST" class="space-y-5">
+                <?= csrf_field() ?>
 
                 <?php if (!empty($errors)): ?>
                     <div class="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-2xl p-4">
@@ -72,8 +64,8 @@
                             required
                             type="password"
                             name="password"
+                            autocomplete="new-password"
                             placeholder="••••••••"
-                            value="<?= htmlspecialchars($password ?? '') ?>"
                             class="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-2xl text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 dark:focus:border-sky-400 transition-all font-normal"
                         >
                     </div>
@@ -90,8 +82,8 @@
                             required
                             type="password"
                             name="confirm_password"
+                            autocomplete="new-password"
                             placeholder="••••••••"
-                            value="<?= htmlspecialchars($confirm_password ?? '') ?>"
                             class="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-2xl text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 dark:focus:border-sky-400 transition-all font-normal"
                         >
                     </div>
@@ -118,11 +110,12 @@
 
             <!-- Footer -->
             <div class="mt-6 text-center">
-                <p class="text-xs text-slate-400 dark:text-slate-500">
-                    <a href="<?= base_url('/logout') ?>" class="text-blue-600 dark:text-sky-400 hover:underline font-medium">
-                        Kembali ke halaman login
-                    </a>
-                </p>
+                <form action="<?= e(base_url('/logout')) ?>" method="POST" class="inline">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="text-xs text-blue-600 dark:text-sky-400 hover:underline font-medium cursor-pointer bg-transparent border-0">
+                        Keluar &amp; kembali ke halaman login
+                    </button>
+                </form>
             </div>
 
         </div>

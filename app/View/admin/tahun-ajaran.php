@@ -136,8 +136,8 @@ if (!empty($data['academic_years'])) {
                                     <tr 
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
                                         x-show="search === '' || 
-                                                '<?= strtolower(addslashes($tahunAjaran['year_name'])) ?>'.includes(search.toLowerCase()) || 
-                                                '<?= strtolower(addslashes($tahunAjaran['semester'])) ?>'.includes(search.toLowerCase())"
+                                                <?= js_attr(mb_strtolower((string) ($tahunAjaran['year_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase()) || 
+                                                <?= js_attr(mb_strtolower((string) ($tahunAjaran['semester'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())"
                                     >
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
@@ -164,7 +164,7 @@ if (!empty($data['academic_years'])) {
                                                 <!-- Tombol Ubah -->
                                                 <button
                                                     @click="
-                                                        tahunAjaran = {id: '<?= $tahunAjaran['id'] ?>', year_name: '<?= addslashes($tahunAjaran['year_name']) ?>', semester: '<?= addslashes($tahunAjaran['semester']) ?>'}; 
+                                                        tahunAjaran = <?= js_attr(['id' => (string) $tahunAjaran['id'], 'year_name' => (string) $tahunAjaran['year_name'], 'semester' => (string) $tahunAjaran['semester']]) ?>; 
                                                         modaledit = true;
                                                     "
                                                     type="button" 
@@ -187,7 +187,7 @@ if (!empty($data['academic_years'])) {
                                                 <?php else: ?>
                                                     <button
                                                         @click="
-                                                            tahunAjaran = {id: '<?= $tahunAjaran['id'] ?>', year_name: '<?= addslashes($tahunAjaran['year_name']) ?>', semester: '<?= addslashes($tahunAjaran['semester']) ?>'}; 
+                                                            tahunAjaran = <?= js_attr(['id' => (string) $tahunAjaran['id'], 'year_name' => (string) $tahunAjaran['year_name'], 'semester' => (string) $tahunAjaran['semester']]) ?>; 
                                                             modaldel = true;
                                                         "
                                                         type="button" 
@@ -230,7 +230,8 @@ if (!empty($data['academic_years'])) {
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form action="<?= base_url('/admin/tahun-ajaran') ?>" method="post" class="w-full max-w-lg">
+        <form action="<?= e(base_url('/admin/tahun-ajaran')) ?>" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaladd = false">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/60 mb-6">
                     <h6 class="font-bold text-base sm:text-lg text-slate-800 dark:text-white">Tambah Tahun Ajaran</h6>
@@ -277,7 +278,8 @@ if (!empty($data['academic_years'])) {
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form :action="'<?= base_url('/admin/tahun-ajaran') ?>/' + tahunAjaran.id" method="post" class="w-full max-w-lg">
+        <form :action="'<?= e(base_url('/admin/tahun-ajaran')) ?>/' + tahunAjaran.id" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaledit = false">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/60 mb-6">
                     <div>
@@ -339,9 +341,12 @@ if (!empty($data['academic_years'])) {
             </div>
 
             <div class="flex items-center gap-3">
-                <a :href="'<?= base_url('/admin/tahun-ajaran/del') ?>/' + tahunAjaran.id" class="flex-1 text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-xl text-white py-2.5 px-4 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
-                    Ya, Hapus
-                </a>
+                <form :action="'<?= e(base_url('/admin/tahun-ajaran/del')) ?>/' + tahunAjaran.id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-xl text-white py-2.5 px-4 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
+                        Ya, Hapus
+                    </button>
+                </form>
 
                 <button
                     @click="modaldel = false"

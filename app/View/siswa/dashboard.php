@@ -1,13 +1,24 @@
 <?php
 
 /** @var array $data */
-$fullName = htmlspecialchars($full_name ?? 'Siswa');
-$role = htmlspecialchars($role ?? 'Siswa');
-$page = htmlspecialchars($page ?? 'Dashboard');
-$subpage = htmlspecialchars($subpage ?? '');
+$fullName = e($full_name ?? 'Siswa');
+$roleLabel = e($role ?? 'Siswa');
+$materials = is_array($materials ?? null) ? $materials : [];
+$assessments = is_array($assessments ?? null) ? $assessments : [];
+$grades = is_array($grades ?? null) ? $grades : [];
+$discussions = is_array($discussions ?? null) ? $discussions : [];
+$studentClasses = is_array($student_classes ?? null) ? $student_classes : [];
 
-$ay = $data['activeYear'] ?? [];
-$ayLabel = $data['activeYear']['year_name'] . ' / ' . $data['activeYear']['semester'] ?? '—';
+$ay = is_array($data['activeYear'] ?? null) ? $data['activeYear'] : null;
+$ayLabel = $ay !== null
+    ? e(($ay['year_name'] ?? '-') . ' / ' . ($ay['semester'] ?? '-'))
+    : '—';
+
+$avgScore = 0;
+if (!empty($grades)) {
+    $scores = array_map(static fn ($g) => (float) ($g['total_score'] ?? 0), $grades);
+    $avgScore = round(array_sum($scores) / count($scores), 2);
+}
 ?>
 
 <!-- main start -->
@@ -21,12 +32,12 @@ $ayLabel = $data['activeYear']['year_name'] . ' / ' . $data['activeYear']['semes
                     Halo, <?= $fullName ?>
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500">
-                    Kelas <?= htmlspecialchars($student_classes[0]['classroom_id'] ?? '—') ?> · <?= $ayLabel ?>
+                    Kelas <?= e($studentClasses[0]['class_name'] ?? 'Belum tergabung kelas') ?> · <?= $ayLabel ?>
                 </p>
             </div>
             <div class="flex items-center gap-2 text-sm text-slate-400 dark:text-slate-500">
                 <i class="ri-account-circle-line text-base"></i>
-                <span><?= $role ?></span>
+                <span><?= $roleLabel ?></span>
             </div>
         </div>
 
@@ -39,7 +50,7 @@ $ayLabel = $data['activeYear']['year_name'] . ' / ' . $data['activeYear']['semes
                     </div>
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Materi Dipelajari</p>
-                        <p class="text-xl font-extrabold"><?= count($materials) ?? 0 ?></p>
+                        <p class="text-xl font-extrabold"><?= count($materials) ?></p>
                     </div>
                 </div>
             </div>
@@ -50,7 +61,7 @@ $ayLabel = $data['activeYear']['year_name'] . ' / ' . $data['activeYear']['semes
                     </div>
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ujian Aktif</p>
-                        <p class="text-xl font-extrabold"><?= count($assessments) ?? 0 ?></p>
+                        <p class="text-xl font-extrabold"><?= count($assessments) ?></p>
                     </div>
                 </div>
             </div>
@@ -61,7 +72,7 @@ $ayLabel = $data['activeYear']['year_name'] . ' / ' . $data['activeYear']['semes
                     </div>
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Rata-rata</p>
-                        <p class="text-xl font-extrabold"><?= count($grades) ? 68 : 0 ?></p>
+                        <p class="text-xl font-extrabold"><?= $avgScore ?></p>
                     </div>
                 </div>
             </div>
@@ -72,7 +83,7 @@ $ayLabel = $data['activeYear']['year_name'] . ' / ' . $data['activeYear']['semes
                     </div>
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Diskusi</p>
-                        <p class="text-xl font-extrabold"><?= count($discussions) ?? 0 ?></p>
+                        <p class="text-xl font-extrabold"><?= count($discussions) ?></p>
                     </div>
                 </div>
             </div>

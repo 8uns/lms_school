@@ -127,16 +127,16 @@
                                     <tr 
                                         class="h-16 hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
                                         x-show="search === '' || 
-                                                '<?= strtolower(addslashes($user['full_name'])) ?>'.includes(search.toLowerCase()) || 
-                                                '<?= strtolower(addslashes($user['username'])) ?>'.includes(search.toLowerCase())"
+                                                <?= js_attr(mb_strtolower((string) ($user['full_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase()) || 
+                                                <?= js_attr(mb_strtolower((string) ($user['username'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())"
                                     >
                                         <td class="px-4 py-2 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-2 text-left font-bold text-slate-800 dark:text-slate-100">
                                             <div class="flex items-center gap-3">
                                                 <div class="w-8 h-8 rounded-full bg-blue-50 dark:bg-sky-950/60 text-blue-600 dark:text-sky-400 font-bold flex items-center justify-center text-xs shrink-0 border border-blue-100 dark:border-sky-900/50">
-                                                    <?= strtoupper(substr($user['full_name'], 0, 1)); ?>
+                                                    <?= e(mb_strtoupper(mb_substr((string) ($user['full_name'] ?? 'G'), 0, 1, 'UTF-8'), 'UTF-8')); ?>
                                                 </div>
-                                                <span><?= htmlspecialchars($user['full_name']); ?></span>
+                                                <span><?= e($user['full_name']); ?></span>
                                             </div>
                                         </td>
                                         <td class="px-6 py-2 text-left font-semibold">
@@ -149,7 +149,7 @@
                                                 <!-- Reset Password -->
                                                 <button
                                                     @click="
-                                                        userdata = {user_id: '<?= $user['id'] ?>', username: '<?= addslashes($user['username']) ?>', full_name: '<?= addslashes($user['full_name']) ?>'}; 
+                                                        userdata = <?= js_attr(['user_id' => (string) $user['id'], 'username' => (string) $user['username'], 'full_name' => (string) $user['full_name']]) ?>; 
                                                         modalresetpass = true;
                                                     "
                                                     type="button" 
@@ -162,7 +162,7 @@
                                                 <!-- Ubah (Edit) -->
                                                 <button
                                                     @click="
-                                                        userdata = {user_id: '<?= $user['id'] ?>', username: '<?= addslashes($user['username']) ?>', full_name: '<?= addslashes($user['full_name']) ?>'}; 
+                                                        userdata = <?= js_attr(['user_id' => (string) $user['id'], 'username' => (string) $user['username'], 'full_name' => (string) $user['full_name']]) ?>; 
                                                         modaledit = true;
                                                     "
                                                     type="button" 
@@ -175,7 +175,7 @@
                                                 <!-- Hapus -->
                                                 <button
                                                     @click="
-                                                        userdata = {user_id: '<?= $user['id'] ?>', full_name: '<?= addslashes($user['full_name']) ?>'}; 
+                                                        userdata = <?= js_attr(['user_id' => (string) $user['id'], 'full_name' => (string) $user['full_name']]) ?>; 
                                                         modaldel = true;
                                                     "
                                                     type="button" 
@@ -217,7 +217,8 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form action="<?= base_url('/admin/guru') ?>" method="post" class="w-full max-w-lg">
+        <form action="<?= e(base_url('/admin/guru')) ?>" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-xl" @click.away="modaladd = false">
                 <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-100 dark:border-slate-700/60">
                     <h6 class="font-bold text-lg text-slate-800 dark:text-white">Tambah Akun Guru</h6>
@@ -264,7 +265,8 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
         
-        <form :action="'<?= base_url('/admin/guru') ?>/' + userdata.user_id" method="post" class="w-full max-w-lg">
+        <form :action="'<?= e(base_url('/admin/guru')) ?>/' + userdata.user_id" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-xl" @click.away="modaledit = false">
                 <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-100 dark:border-slate-700/60">
                     <div>
@@ -321,9 +323,12 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <a :href="'<?= base_url('/admin/guru/del') ?>/' + userdata.user_id" class="flex-1 text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-700 hover:to-red-600 rounded-2xl text-white py-3 px-5 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
-                    Ya, Hapus
-                </a>
+                <form :action="'<?= e(base_url('/admin/guru/del')) ?>/' + userdata.user_id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-700 hover:to-red-600 rounded-2xl text-white py-3 px-5 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
+                        Ya, Hapus
+                    </button>
+                </form>
 
                 <button
                     @click="modaldel = false"
@@ -361,9 +366,12 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <a :href="'<?= base_url('/admin/guru/reset') ?>/' + userdata.user_id" class="flex-1 text-center font-bold cursor-pointer bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 rounded-2xl text-white py-3 px-5 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
-                    Ya, Reset
-                </a>
+                <form :action="'<?= e(base_url('/admin/guru/reset')) ?>/' + userdata.user_id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full text-center font-bold cursor-pointer bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-700 hover:to-teal-600 rounded-2xl text-white py-3 px-5 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
+                        Ya, Reset
+                    </button>
+                </form>
 
                 <button
                     @click="modalresetpass = false"

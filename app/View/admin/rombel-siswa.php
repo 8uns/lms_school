@@ -87,8 +87,8 @@ $avgStudents = $totalClasses > 0 ? round($totalStudents / $totalClasses) : 0;
                                 @change="if ($event.target.value) window.location.href = $event.target.value">
                                 <?php if (!empty($data['academic_years'])): ?>
                                     <?php foreach ($data['academic_years'] as $val): ?>
-                                        <option <?= isset($data['academic_year_id']) && $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= base_url('/admin/rombel-siswa/') . $val['id'] ?>">
-                                            T.A. <?= $val['year_name'] . ' - ' . $val['semester'] ?>
+                                        <option <?= isset($data['academic_year_id']) && $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= e(base_url('/admin/rombel-siswa/' . (int) $val['id'])) ?>">
+                                            T.A. <?= e($val['year_name'] . ' - ' . $val['semester']) ?>
                                         </option>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
@@ -129,7 +129,7 @@ $avgStudents = $totalClasses > 0 ? round($totalStudents / $totalClasses) : 0;
                                 <?php foreach ($data['studentclasses'] as $val): ?>
                                     <tr 
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
-                                        x-show="search === '' || '<?= strtolower(addslashes($val['class_name'] ?? '')) ?>'.includes(search.toLowerCase())"
+                                        x-show="search === '' || <?= js_attr(mb_strtolower((string) ($val['class_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())"
                                     >
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">

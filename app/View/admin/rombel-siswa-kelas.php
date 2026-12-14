@@ -90,8 +90,8 @@
                                 @change="if ($event.target.value) window.location.href = $event.target.value">
                                 <?php if (!empty($data['academic_years'])): ?>
                                     <?php foreach ($data['academic_years'] as $val): ?>
-                                        <option <?= isset($data['academic_year_id']) && $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= base_url('/admin/rombel-siswa/class/') . $data['classrooms']['id'] . '/ay/' . $val['id'] ?>">
-                                            T.A. <?= $val['year_name'] . ' - ' . $val['semester'] ?>
+                                        <option <?= isset($data['academic_year_id']) && $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= e(base_url('/admin/rombel-siswa/class/' . (int) ($data['classrooms']['id'] ?? 0) . '/ay/' . (int) $val['id'])) ?>">
+                                            T.A. <?= e($val['year_name'] . ' - ' . $val['semester']) ?>
                                         </option>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
@@ -138,8 +138,8 @@
                                     <tr 
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
                                         x-show="searchMain === '' || 
-                                                '<?= strtolower(addslashes($val['nisn'] ?? '')) ?>'.includes(searchMain.toLowerCase()) || 
-                                                '<?= strtolower(addslashes($val['full_name'] ?? '')) ?>'.includes(searchMain.toLowerCase())"
+                                                <?= js_attr(mb_strtolower((string) ($val['nisn'] ?? ''), 'UTF-8')) ?>.includes(searchMain.toLowerCase()) || 
+                                                <?= js_attr(mb_strtolower((string) ($val['full_name'] ?? ''), 'UTF-8')) ?>.includes(searchMain.toLowerCase())"
                                     >
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-semibold text-slate-600 dark:text-slate-300"><?= htmlspecialchars($val['nisn'] ?? ''); ?></td>
@@ -148,12 +148,12 @@
                                             <div class="flex items-center justify-center">
                                                 <button
                                                     @click="
-                                                        data = {
-                                                            student_classes_id: '<?= $val['student_classe_id'] ?? ''; ?>',
-                                                            classroom_id: '<?= $data['classrooms']['id'] ?? '' ?>',
-                                                            academic_year_id: '<?= $data['academic_year_id'] ?? '' ?>',
-                                                            full_name: '<?= addslashes($val['full_name'] ?? ''); ?>'
-                                                        };
+                                                        data = <?= js_attr([
+                                                            'student_classes_id' => (string) ($val['student_classe_id'] ?? ''),
+                                                            'classroom_id' => (string) ($data['classrooms']['id'] ?? ''),
+                                                            'academic_year_id' => (string) ($data['academic_year_id'] ?? ''),
+                                                            'full_name' => (string) ($val['full_name'] ?? ''),
+                                                        ]) ?>;
                                                         modaldel = true;
                                                     "
                                                     type="button" 
@@ -195,7 +195,7 @@
         x-transition:leave-end="opacity-0"
         x-data="{ 
             searchModal: '', 
-            students: <?= htmlspecialchars(json_encode($data['students'] ?? []), ENT_QUOTES, 'UTF-8') ?>,
+            students: <?= js_attr($data['students'] ?? []) ?>,
             get filteredStudents() {
                 if (!this.searchModal.trim()) return this.students;
                 return this.students.filter(
@@ -204,9 +204,10 @@
                 )
             }
         }">
-        <form action="<?= base_url("/admin/rombel-siswa") ?>" method="post" class="w-full max-w-4xl">
-            <input type="hidden" name="classroom_id" value="<?= $data['classrooms']['id'] ?? '' ?>">
-            <input type="hidden" name="academic_year_id" value="<?= $data['academic_year_id'] ?? '' ?>">
+        <form action="<?= e(base_url('/admin/rombel-siswa')) ?>" method="post" class="w-full max-w-4xl">
+            <?= csrf_field() ?>
+            <input type="hidden" name="classroom_id" value="<?= e($data['classrooms']['id'] ?? '') ?>">
+            <input type="hidden" name="academic_year_id" value="<?= e($data['academic_year_id'] ?? '') ?>">
 
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaladd = false">
                 <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-700/60">
@@ -317,9 +318,12 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <a :href="'<?= base_url('/admin/rombel-siswa/del') ?>/' + data.student_classes_id + '/class/' + data.classroom_id + '/ay/' + data.academic_year_id" type="button" class="flex-1 text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-xl text-white py-2.5 px-4 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
-                    Ya, Keluarkan
-                </a>
+                <form :action="'<?= e(base_url('/admin/rombel-siswa/del')) ?>/' + data.student_classes_id + '/class/' + data.classroom_id + '/ay/' + data.academic_year_id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-500 rounded-xl text-white py-2.5 px-4 hover:from-rose-700 hover:to-red-600 transition-all duration-300 shadow-md hover:shadow-lg active:scale-[0.98] text-xs sm:text-sm">
+                        Ya, Keluarkan
+                    </button>
+                </form>
 
                 <button
                     @click="modaldel = false"

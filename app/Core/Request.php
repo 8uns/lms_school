@@ -1,26 +1,58 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
 
 class Request
 {
-    // Mengambil data $_POST dengan filter keamanan
-    public function post(?string $key = null, $default = null)
+    /**
+     * Mengambil data $_POST apa adanya (escaping dilakukan saat output di View, bukan saat input).
+     */
+    public function post(?string $key = null, mixed $default = null): mixed
     {
-        if ($key === null) return $_POST;
-        $data = $_POST[$key] ?? $default;
-        // Anti XSS Sederhana
-        return is_string($data) ? htmlspecialchars($data) : $data;
+        if ($key === null) {
+            return $_POST;
+        }
+        return $_POST[$key] ?? $default;
     }
 
-    public function get(?string $key = null, $default = null)
+    public function postString(string $key, string $default = ''): string
     {
-        if ($key === null) return $_GET;
+        $val = $_POST[$key] ?? $default;
+        return is_string($val) ? trim($val) : $default;
+    }
+
+    public function postInt(string $key, int $default = 0): int
+    {
+        $val = $_POST[$key] ?? null;
+        return is_numeric($val) ? (int) $val : $default;
+    }
+
+    public function get(?string $key = null, mixed $default = null): mixed
+    {
+        if ($key === null) {
+            return $_GET;
+        }
         return $_GET[$key] ?? $default;
+    }
+
+    public function header(string $name): ?string
+    {
+        $key = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
+        return isset($_SERVER[$key]) && is_string($_SERVER[$key]) ? $_SERVER[$key] : null;
     }
 
     public function method(): string
     {
-        return $_SERVER['REQUEST_METHOD'];
+        return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+    }
+
+    public function isAjax(): bool
+    {
+        $requestedWith = $this->header('X-Requested-With');
+        $accept = $this->header('Accept') ?? '';
+        return (is_string($requestedWith) && strtolower($requestedWith) === 'xmlhttprequest')
+            || str_contains($accept, 'application/json');
     }
 }

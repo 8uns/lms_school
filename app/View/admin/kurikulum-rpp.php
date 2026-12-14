@@ -193,11 +193,11 @@ $ay = htmlspecialchars((string) ($data['ay_label'] ?? ''));
                                     $rTeacher   = (string) ($val['teacher_name'] ?? '-');
                                     $rClass     = (string) ($val['class_name'] ?? '-');
                                     $rAyLabel   = (string) ($val['ay_label'] ?? '-');
-                                    $searchKey  = strtolower(addslashes($rTitle . ' ' . $rSubj . ' ' . $rTeacher));
+                                    $searchKey  = mb_strtolower($rTitle . ' ' . $rSubj . ' ' . $rTeacher, 'UTF-8');
                                     ?>
                                     <tr
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
-                                        x-show="search === '' || '<?= $searchKey ?>'.includes(search.toLowerCase())">
+                                        x-show="search === '' || <?= js_attr($searchKey) ?>.includes(search.toLowerCase())">
 
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500">
                                             <?= $no++; ?>
@@ -336,9 +336,10 @@ $ay = htmlspecialchars((string) ($data['ay_label'] ?? ''));
                 </div>
 
                 <form
-                    action="<?= base_url('/admin/kurikulum-rpp/store') ?>"
+                    action="<?= e(base_url('/admin/kurikulum-rpp/store')) ?>"
                     method="POST"
                     class="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                    <?= csrf_field() ?>
 
                     <!-- Tautan File (opsional untuk saat ini) -->
                     <div>

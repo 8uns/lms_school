@@ -1,42 +1,62 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
 
 use Config\App;
 
 class Helper
 {
-    // base URL localhost, ip, or dns
+    /**
+     * Menghasilkan base URL aplikasi dengan validasi host dan deteksi HTTPS di balik reverse proxy.
+     */
     public static function baseUrl(string $path = ''): string
     {
-        $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? "https" : "http";
+        $isHttps = (
+            (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
+            || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
+        );
+        $protocol = $isHttps ? 'https' : 'http';
 
-        $host = $_SERVER['HTTP_HOST'];
+        $rawHost = $_SERVER['HTTP_HOST'] ?? '';
+        if (is_string($rawHost) && preg_match('/^[a-zA-Z0-9.\-:\[\]]+$/', $rawHost)) {
+            $host = $rawHost;
+            $script = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
+            $baseUrl = $protocol . '://' . $host . ($script === '/' ? '' : rtrim($script, '/'));
+        } else {
+            $configured = (string) (App::get()['base_url'] ?? '');
+            $baseUrl = rtrim($configured, '/');
+        }
 
-        $script = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
+        if ($path === '') {
+            return rtrim($baseUrl, '/');
+        }
 
-        $base_url = $protocol . "://" . $host . $script;
-
-        return rtrim($base_url, '/') . $path;
+        return rtrim($baseUrl, '/') . '/' . ltrim($path, '/');
     }
 
-
-    // /**
-    //  * Format Rupiah
-    //  */
     public static function formatRupiah(int $angka): string
     {
-        return "Rp " . number_format($angka, 0, ',', '.');
+        return 'Rp ' . number_format($angka, 0, ',', '.');
     }
 
-    public static function redirect(string $url)
+    public static function redirect(string $url): never
     {
-        header("Location: " . self::baseUrl($url));
+        // Cegah open redirect ke domain eksternal
+        if (preg_match('#^https?://#i', $url) || str_starts_with($url, '//')) {
+            $url = '/';
+        }
+        header('Location: ' . self::baseUrl($url));
         exit;
     }
 
-    public static function jsonFormat($data){
+    public static function jsonFormat(mixed $data, int $statusCode = 200): never
+    {
+        http_response_code($statusCode);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($data);
+        echo json_encode($data, JSON_UNESCAPED_UNICODE);
+        exit;
     }
 }

@@ -3,6 +3,10 @@
 /**
  * @var array $data
  */
+$assignments = is_array($data['teacher_assignments'] ?? null) ? $data['teacher_assignments'] : [];
+$totalAssignments = count($assignments);
+$totalGuruAssigned = count(array_unique(array_filter(array_column($assignments, 'teacher_id'))));
+$totalMapelAssigned = count(array_unique(array_filter(array_column($assignments, 'subject_id'))));
 ?>
 <!-- main start -->
 <main
@@ -36,7 +40,7 @@
                 <div>
                     <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">Total Penugasan</span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white">
-                        <?= !empty($data['penugasan']) ? count($data['penugasan']) : 0; ?>
+                        <?= $totalAssignments ?>
                     </h3>
                     <p class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-2 flex items-center gap-1">
                         <i class="ri-checkbox-circle-line"></i>
@@ -53,7 +57,7 @@
                 <div>
                     <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">Guru Bertugas</span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white">
-                        <?= !empty($data['total_guru_assigned']) ? $data['total_guru_assigned'] : 0; ?>
+                        <?= $totalGuruAssigned ?>
                     </h3>
                     <p class="text-xs text-blue-600 dark:text-sky-400 font-semibold mt-2 flex items-center gap-1">
                         <i class="ri-user-follow-line"></i>
@@ -70,7 +74,7 @@
                 <div>
                     <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">Mata Pelajaran</span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white">
-                        <?= !empty($data['total_mapel']) ? $data['total_mapel'] : 0; ?>
+                        <?= $totalMapelAssigned ?>
                     </h3>
                     <p class="text-xs text-amber-600 dark:text-amber-400 font-semibold mt-2 flex items-center gap-1">
                         <i class="ri-book-read-line"></i>
@@ -100,8 +104,8 @@
                                 class="w-full sm:w-auto border border-slate-200 dark:border-slate-600 rounded-xl py-2 px-3 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer transition-colors"
                                 @change="if ($event.target.value) window.location.href = $event.target.value">
                                 <?php foreach ($data['academic_years'] as $val): ?>
-                                    <option <?= $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= base_url('/admin/penugasan-guru/') . $val['id'] ?>">
-                                        T.A. <?= $val['year_name'] . ' - ' . $val['semester'] ?>
+                                    <option <?= $val['id'] == $data['academic_year_id'] ? 'selected' : '' ?> value="<?= e(base_url('/admin/penugasan-guru/' . (int) $val['id'])) ?>">
+                                        T.A. <?= e($val['year_name'] . ' - ' . $val['semester']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -151,8 +155,8 @@
                                     <tr
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
                                         x-show="search === '' || 
-                                                '<?= strtolower(addslashes($assigment['teacher_name'])) ?>'.includes(search.toLowerCase()) || 
-                                                '<?= strtolower(addslashes($assigment['subject_name'])) ?>'.includes(search.toLowerCase())">
+                                                <?= js_attr(mb_strtolower((string) ($assigment['teacher_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase()) || 
+                                                <?= js_attr(mb_strtolower((string) ($assigment['subject_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())">
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
                                             <?= htmlspecialchars($assigment['teacher_name']); ?>
@@ -175,17 +179,17 @@
                                                 <!-- Tombol Ubah (Edit) -->
                                                 <button
                                                     @click="
-                                                        data = {
-                                                            assignment_id : '<?= $assigment['assignment_id'] ?>', 
-                                                            teacher_id : '<?= $assigment['teacher_id'] ?>', 
-                                                            subject_id : '<?= $assigment['subject_id'] ?>', 
-                                                            classroom_id : '<?= $assigment['classroom_id'] ?>', 
-                                                            academic_year_id : '<?= $assigment['academic_year_id'] ?>', 
-                                                            teacher_name : '<?= addslashes($assigment['teacher_name']); ?>', 
-                                                            subject_name : '<?= addslashes($assigment['subject_name']); ?>', 
-                                                            class_name : '<?= addslashes($assigment['class_name']); ?>', 
-                                                            period_name : '<?= addslashes($assigment['period_name']); ?>'
-                                                        }; 
+                                                        data = <?= js_attr([
+                                                            'assignment_id' => (string) $assigment['assignment_id'],
+                                                            'teacher_id' => (string) $assigment['teacher_id'],
+                                                            'subject_id' => (string) $assigment['subject_id'],
+                                                            'classroom_id' => (string) $assigment['classroom_id'],
+                                                            'academic_year_id' => (string) $assigment['academic_year_id'],
+                                                            'teacher_name' => (string) $assigment['teacher_name'],
+                                                            'subject_name' => (string) $assigment['subject_name'],
+                                                            'class_name' => (string) $assigment['class_name'],
+                                                            'period_name' => (string) $assigment['period_name'],
+                                                        ]) ?>; 
                                                         modaledit = true;
                                                     "
                                                     type="button"
@@ -198,10 +202,10 @@
                                                 <!-- Tombol Hapus -->
                                                 <button
                                                     @click="
-                                                        data = {
-                                                            assignment_id : '<?= $assigment['assignment_id'] ?>', 
-                                                            teacher_name : '<?= addslashes($assigment['teacher_name']); ?>'
-                                                        }; 
+                                                        data = <?= js_attr([
+                                                            'assignment_id' => (string) $assigment['assignment_id'],
+                                                            'teacher_name' => (string) $assigment['teacher_name'],
+                                                        ]) ?>; 
                                                         modaldel = true;
                                                     "
                                                     type="button"
@@ -243,7 +247,8 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
 
-        <form action="<?= base_url('/admin/penugasan-guru') ?>" method="post" class="w-full max-w-lg">
+        <form action="<?= e(base_url('/admin/penugasan-guru')) ?>" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaladd = false">
 
                 <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-100 dark:border-slate-700/60">
@@ -317,7 +322,8 @@
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0">
 
-        <form :action="'<?= base_url('/admin/penugasan-guru') ?>/' + data.assignment_id" method="post" class="w-full max-w-lg">
+        <form :action="'<?= e(base_url('/admin/penugasan-guru')) ?>/' + data.assignment_id" method="post" class="w-full max-w-lg">
+            <?= csrf_field() ?>
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-100 dark:border-slate-700/80 transition-colors" @click.away="modaledit = false">
 
                 <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-100 dark:border-slate-700/60">
@@ -414,9 +420,12 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <a :href="'<?= base_url('/admin/penugasan-guru/del') ?>/' + data.assignment_id" class="flex-1 text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white py-2.5 px-4 rounded-2xl transition-all shadow-xs hover:shadow-md active:scale-[0.98] text-xs sm:text-sm">
-                    Ya, Hapus
-                </a>
+                <form :action="'<?= e(base_url('/admin/penugasan-guru/del')) ?>/' + data.assignment_id" method="POST" class="flex-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="w-full text-center font-bold cursor-pointer bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white py-2.5 px-4 rounded-2xl transition-all shadow-xs hover:shadow-md active:scale-[0.98] text-xs sm:text-sm">
+                        Ya, Hapus
+                    </button>
+                </form>
 
                 <button
                     @click="modaldel = false"

@@ -179,11 +179,11 @@ $ay = htmlspecialchars((string) ($data['ay_label'] ?? ''));
                                     $qType     = (string) ($val['question_type'] ?? 'Tidak diketahui');
                                     $isPG      = ($qType === 'Pilihan Ganda');
                                     $kodeTipe  = $isPG ? 'PG' : $qType;
-                                    $searchKey = strtolower(addslashes($qText . ' ' . $qType));
+                                    $searchKey = mb_strtolower($qText . ' ' . $qType, 'UTF-8');
                                     ?>
                                     <tr
                                         class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
-                                        x-show="search === '' || '<?= $searchKey ?>'.includes(search.toLowerCase())">
+                                        x-show="search === '' || <?= js_attr($searchKey) ?>.includes(search.toLowerCase())">
 
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500">
                                             <?= $no++; ?>
@@ -211,11 +211,11 @@ $ay = htmlspecialchars((string) ($data['ay_label'] ?? ''));
                                             <?php if ($isPG && !empty($val['option_a'])): ?>
                                                 <ul class="space-y-1 text-xs">
                                                     <?php foreach (['A', 'B', 'C', 'D', 'E'] as $opt): ?>
-                                                        <?php $txt = (string) ($val['option_' . $opt] ?? ''); ?>
+                                                        <?php $txt = (string) ($val['option_' . strtolower($opt)] ?? ''); ?>
                                                         <?php if ($txt !== ''): ?>
                                                             <li class="flex items-start gap-1.5 text-slate-600 dark:text-slate-300">
                                                                 <span class="font-bold text-slate-400 dark:text-slate-500 shrink-0"><?= $opt ?>.</span>
-                                                                <span class="break-words"><?= htmlspecialchars($txt) ?></span>
+                                                                <span class="break-words"><?= e($txt) ?></span>
                                                             </li>
                                                         <?php endif; ?>
                                                     <?php endforeach; ?>
@@ -334,9 +334,10 @@ $ay = htmlspecialchars((string) ($data['ay_label'] ?? ''));
 
                 <!-- Modal Form -->
                 <form
-                    action="<?= base_url('/guru/bank-soal/store') ?>"
+                    action="<?= e(base_url('/guru/bank-soal/store')) ?>"
                     method="POST"
                     class="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                    <?= csrf_field() ?>
 
                     <input type="hidden" name="subject_id" value="<?= $subjectId ?>">
                     <input type="hidden" name="class_id" value="<?= $classroomId ?>">
@@ -409,7 +410,7 @@ $ay = htmlspecialchars((string) ($data['ay_label'] ?? ''));
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3">
                             <?php foreach (['A', 'B', 'C', 'D', 'E'] as $opt): ?>
-                                <?php $isRequired = in_array($opt, ['A', 'B', 'C', 'D', 'E'], true); ?>
+                                <?php $isRequired = in_array($opt, ['A', 'B', 'C', 'D'], true); ?>
                                 <div class="<?= $opt === 'E' ? 'sm:col-span-2' : '' ?>">
                                     <label
                                         for="option_<?= $opt ?>"

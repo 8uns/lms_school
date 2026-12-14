@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Auth;
 
 use App\Core\Controller;
@@ -10,7 +12,7 @@ use Config\Sidebar;
 class AuthController extends Controller
 {
     private AuthService $authService;
-    private $data;
+    private array $data = [];
 
     public function __construct()
     {
@@ -18,140 +20,139 @@ class AuthController extends Controller
         $this->authService = new AuthService();
     }
 
-    public function index()
+    private function redirectByRole(?string $role): never
     {
-        // $this->redirect('/login');
-        // $this->redirect('/cooming-soon');
+        switch ($role) {
+            case 'SuperAdmin':
+                $this->redirect('/administrator/dashboard');
+            case 'Admin':
+                $this->redirect('/admin/dashboard');
+            case 'Guru':
+                $this->redirect('/guru/dashboard');
+            case 'Siswa':
+                $this->redirect('/siswa/dashboard');
+            default:
+                $this->redirect('/login');
+        }
     }
 
-    function coomingSoon()
+    public function index(): void
+    {
+        $role = Session::get('role');
+        if (Session::get('user_id') && is_string($role)) {
+            $this->redirectByRole($role);
+        }
+        $this->redirect('/login');
+    }
+
+    public function coomingSoon(): void
     {
         $this->view('layouts/cooming-soon');
     }
 
-    public function login()
+    public function login(): void
     {
         if (Session::get('user_id')) {
-            if (Session::get('role') == 'SuperAdmin') {
-                $this->redirect('/administrator/dashboard');
-            } elseif (Session::get('role') == 'Admin') {
-                $this->redirect('/admin/dashboard');
-            } elseif (Session::get('role') == 'Guru') {
-                $this->redirect('/guru/dashboard');
-            } elseif (Session::get('role') == 'Siswa') {
-                $this->redirect('/siswa/dashboard');
-            } 
+            if ((int) Session::get('must_reset_password', 0) === 1) {
+                $this->redirect('/reset-password');
+            }
+            $this->redirectByRole((string) Session::get('role'));
         }
+
         $this->view('layouts/header');
-        if ($this->data['error_message'] = Session::getFlash('error_message')) {
-            $this->view('layouts/banner', $this->data);
+        $errorMessage = Session::getFlash('error_message');
+        $successMessage = Session::getFlash('success_message');
+        if ($errorMessage !== null) {
+            $this->view('layouts/banner', ['error_message' => $errorMessage]);
+        } elseif ($successMessage !== null) {
+            $this->view('layouts/banner', ['success_message' => $successMessage]);
         }
         $this->view('auth/login');
         $this->view('layouts/footer');
-
     }
 
-    public function postLogin()
+    public function postLogin(): void
     {
-        $username = $this->request->post('username');
-        $password = $this->request->post('password');
+        $username = $this->request->postString('username');
+        $password = (string) ($this->request->post('password') ?? '');
 
-        if ($this->authService->login($username, $password)) {
-            // Ambil role yang baru disimpan di session oleh AuthService
-            $role = Session::get('role');
+        $result = $this->authService->login($username, $password);
 
-            // Cek apakah akun memerlukan reset password
-            $user_id = Session::get('user_id');
-            $user = $this->authService->getUserById($user_id);
-
-            if ($user && $user['must_reset_password'] == 1) {
+        if ($result['success']) {
+            if ((int) Session::get('must_reset_password', 0) === 1) {
                 $this->redirect('/reset-password');
             }
 
-            // Lakukan redirect sesuai role
-            switch ($role) {
-                case 'SuperAdmin':
-                    $this->redirect('/administrator/dashboard'); // Sesuaikan rute Anda
-                    break;
-                case 'Admin':
-                    $this->redirect('/admin/dashboard'); // Sesuaikan rute Anda
-                    break;
-                case 'Guru':
-                    $this->redirect('/guru/dashboard');
-                    break;
-                case 'Siswa':
-                    $this->redirect('/siswa/dashboard');
-                    break;
-                default:
-                    $this->redirect('/');
-            }
-        } else {
-            Session::setFlash('error_message', 'Username atau Password salah!');
+            $this->redirectByRole((string) Session::get('role'));
+        }
+
+        Session::setFlash('error_message', $result['message']);
+        $this->redirect('/login');
+    }
+
+    public function resetPassword(): void
+    {
+        $userId = (int) Session::get('user_id', 0);
+        if ($userId <= 0) {
             $this->redirect('/login');
         }
-    }
 
-    public function resetPassword()
-    {
-        $user_id = Session::get('user_id');
-        $user = $this->authService->getUserById($user_id);
+        $user = $this->authService->getUserById($userId);
 
-        // Hanya akun yang must_reset_password = 1 yang dapat mengakses halaman ini
-        if (!$user || $user['must_reset_password'] != 1) {
-            $role = Session::get('role');
-            switch ($role) {
-                case 'SuperAdmin':
-                    $this->redirect('/administrator/dashboard');
-                    break;
-                case 'Admin':
-                    $this->redirect('/admin/dashboard');
-                    break;
-                case 'Guru':
-                    $this->redirect('/guru/dashboard');
-                    break;
-                case 'Siswa':
-                    $this->redirect('/siswa/dashboard');
-                    break;
-                default:
-                    $this->redirect('/login');
-            }
+        // Hanya akun dengan must_reset_password = 1 yang boleh mengakses halaman ini
+        if (!$user || (int) $user['must_reset_password'] !== 1) {
+            Session::set('must_reset_password', 0);
+            $this->redirectByRole((string) Session::get('role'));
         }
 
+        $role = (string) Session::get('role', '');
         $this->data['page'] = 'Reset Password';
         $this->data['subpage'] = false;
-        $this->data['full_name'] = Session::get('full_name');
-        $this->data['role'] = Session::get('role');
-        $this->data['sidebar'] = Sidebar::get()[$_SESSION['role']];
-        $this->renderPage('/auth/reset-password', $this->data);
+        $this->data['full_name'] = (string) Session::get('full_name', '');
+        $this->data['role'] = $role;
+        $this->data['sidebar'] = Sidebar::get()[$role] ?? [];
+        $this->renderPage('auth/reset-password', $this->data);
     }
 
-    public function processResetPassword()
+    public function processResetPassword(): void
     {
-        $user_id = Session::get('user_id');
-        $password = $_POST['password'] ?? '';
-        $confirm = $_POST['confirm_password'] ?? '';
+        $userId = (int) Session::get('user_id', 0);
+        if ($userId <= 0) {
+            $this->redirect('/login');
+        }
 
-        $result = $this->authService->resetPassword($user_id, $password, $confirm);
+        $user = $this->authService->getUserById($userId);
+        if (!$user || (int) $user['must_reset_password'] !== 1) {
+            Session::set('must_reset_password', 0);
+            $this->redirectByRole((string) Session::get('role'));
+        }
+
+        $password = (string) ($this->request->post('password') ?? '');
+        $confirm = (string) ($this->request->post('confirm_password') ?? '');
+
+        $result = $this->authService->resetPassword($userId, $password, $confirm);
 
         if ($result['success']) {
+            // Hapus sesi lama terlebih dahulu agar flash message tidak ikut terhapus
+            $this->authService->logout();
             Session::setFlash('success_message', 'Password berhasil diperbarui. Silakan login kembali.');
-            $this->redirect('/logout');
-        } else {
-            $this->data['errors'] = $result['errors'];
-            $this->data['password'] = $password;
-            $this->data['confirm_password'] = $confirm;
-            $this->resetPassword();
+            $this->redirect('/login');
         }
+
+        // Jangan pernah memantulkan kembali password plaintext ke view
+        $this->data['errors'] = $result['errors'];
+        $this->resetPassword();
     }
 
-    public function logout()
+    public function logout(): void
     {
         $this->authService->logout();
         $this->redirect('/login');
     }
 
-    public function notfound()
+    public function notfound(): void
     {
-        $this->view('notfound');
+        http_response_code(404);
+        $this->renderPage('errors/404');
     }
 }
