@@ -27,7 +27,7 @@ lms_app/
 │   ├── Core/            # Engine inti (Router, Database, Session, Request, Response, View, Helper, Functions)
 │   ├── Middlewares/     # Filter keamanan (AuthMiddleware, RoleMiddleware, CsrfMiddleware)
 │   ├── Models/          # Satu-satunya lapisan query SQL (PDO)
-│   ├── Services/        # Logika bisnis multi-langkah (Auth, Impor Siswa, Rombel, Bank Soal)
+│   ├── Services/        # Logika bisnis multi-langkah (Auth, Impor Siswa, Rombel, Bank Soal, Asesmen, Mesin Ujian)
 │   └── View/            # Template antarmuka per peran & layouts/ bersama (kebab-case.php)
 ├── config/              # Konfigurasi aplikasi, database, autentikasi, dan menu sidebar per role
 ├── database/
@@ -64,27 +64,34 @@ Browser → public/index.php → routes/web.php → Router
 
 ## Status Pengembangan
 
-### Fondasi & Keamanan
+### Fondasi, Keamanan & UI
 - [x] Autentikasi login, rate limiting login, regenerasi ID sesi, dan wajib ganti password (`must_reset_password`)
-- [x] Otorisasi berbasis role (`AuthMiddleware`, `RoleMiddleware`) dan proteksi IDOR pada manajemen user & bank soal
-- [x] Proteksi CSRF otomatis pada seluruh endpoint mutasi (`CsrfMiddleware` + `csrf_field()`)
+- [x] Otorisasi berbasis role (`AuthMiddleware`, `RoleMiddleware`) dan proteksi IDOR pada manajemen user, bank soal, asesmen, serta jawaban siswa
+- [x] Proteksi CSRF otomatis pada seluruh endpoint mutasi (`CsrfMiddleware` + `csrf_field()` + header `X-CSRF-Token`)
 - [x] Perlindungan XSS (`e()` & `js_attr()`), `HttpOnly`/`SameSite=Lax`/`Secure` cookie sesi, sinkronisasi waktu WIT (`+09:00`), dan pencatatan aktivitas sensitif ke `access_logs`
 - [x] Validasi upload Excel impor siswa (MIME asli, ekstensi, batas ukuran 5 MB, batas baris)
+- [x] Pengalih tema **Mode Gelap / Mode Terang (Dark/Light)** manual dengan anti-FOUC tersimpan di `localStorage`
 
 ### Fitur per Peran
 - **SuperAdmin**
-  - [x] Dashboard statistik riil, manajemen akun Admin, Monitoring Log System (`access_logs`), serta akses menu Admin
+  - [x] Dashboard statistik riil, manajemen akun Admin, Monitoring Log System (`access_logs`), serta akses penuh seluruh menu Admin
   - [ ] Force Logout User, Restore Deleted Data, Backup & Restore Database
 - **Admin**
   - [x] Master data: Tahun Ajaran, Kelas, Mata Pelajaran, Akun Guru, Akun Siswa (+ impor Excel)
-  - [x] Penugasan Guru, Rombel Siswa, dan Rekapitulasi Data
+  - [x] Penugasan Guru, Rombel Siswa, dan tampilan dasar Rekapitulasi Data
   - [ ] Duplikasi rombel & penugasan antar semester, CRUD Kurikulum/RPP (`lesson_plans`), ekspor laporan
 - **Guru**
-  - [x] Bank Soal (daftar per penugasan, detail soal, tambah butir soal PG & Esai)
-  - [ ] Ubah/hapus Bank Soal (+ proteksi soal pada asesmen `Publish`), Daftar Asesmen, Monitoring Ujian, Koreksi Manual, Daftar Nilai, Bahan Ajar, Diskusi Materi, Akses Perencanaan
+  - [x] **Bank Soal Lengkap:** 4 tipe soal (`Pilihan Ganda`, `Esai`, `Portofolio`, `Proyek`), CRUD, salin/duplikasi soal, dan penguncian otomatis untuk soal yang sudah dipakai di asesmen `Publish` atau memiliki jawaban siswa
+  - [x] **Daftar Asesmen:** buat/ubah/hapus `Draft`, pilih soal dari Bank Soal dengan validasi tipe & bobot poin (`assessment_items.points`), dan `Publish`
+  - [x] **Monitoring Ujian:** jam server WIT live, kartu hitung mundur **waktu live tiap asesmen** (4 fase: Belum Dimulai, Berlangsung, Masa Toleransi 5 menit, Waktu Habis), penutupan otomatis submission kedaluwarsa, serta akses lihat jawaban siswa
+  - [x] **Koreksi Manual:** penilaian per soal untuk `Esai`/`Portofolio`/`Proyek` + umpan balik guru, otomatis menghitung nilai skala `0–100`
+  - [x] **Daftar Nilai & Detail Jawaban Siswa:** rekap nilai per kelas/asesmen serta halaman review detail jawaban & kunci per siswa (PG maupun Non-PG)
+  - [ ] Bahan Ajar (`teaching_materials`), Diskusi Materi (`material_discussions`), dan Akses Perencanaan / RPP (`lesson_plans`)
 - **Siswa**
-  - [x] Routing & kerangka antarmuka (Dashboard, Materi, Diskusi, Ujian, Riwayat, Nilai)
-  - [ ] Mesin pengerjaan ujian (timer server, simpan jawaban idempoten, penilaian otomatis PG), baca materi & diskusi
+  - [x] **Dashboard & Daftar Ujian Aktif:** asesmen `Publish` sesuai kelas aktif (`student_classes`) dengan jadwal server WIT
+  - [x] **Mesin Pengerjaan Ujian High-Concurrency:** timer sinkron server, `started_at = NOW()` sekali isi (idempoten), simpan jawaban ringan via `fetch` (`INSERT ... ON DUPLICATE KEY UPDATE` + `Session::writeClose()`), auto-submit dengan jeda acak 0–60 detik, penilaian PG 100% di server, dan tanpa pernah mengirim `correct_answer` ke browser saat ujian
+  - [x] **Riwayat Ujian, Lihat Nilai & Detail Pembahasan:** gerbang server ketat (PG tampil setelah `waktu selesai + 5 menit` & `Selesai`; Non-PG tampil setelah `Sudah Dinilai`)
+  - [ ] Materi Pembelajaran (`teaching_materials` + `material_views`) dan Diskusi Saya (`material_discussions`)
 
 ---
 
