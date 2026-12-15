@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\AccessLogModel;
 use App\Models\AssessmentItemModel;
 use App\Models\AssessmentsModel;
 use App\Models\AssessmentSubmissionModel;
@@ -11,12 +12,20 @@ use App\Models\StudentAnswerModel;
 
 class ExamService
 {
+    public const MAX_VIOLATION_WARNINGS = 2;
     private const ALLOWED_PG_OPTIONS = ['A', 'B', 'C', 'D', 'E'];
+    private const ALLOWED_VIOLATION_REASONS = [
+        'pindah_tab' => 'Berpindah tab atau membuka tab baru',
+        'keluar_fullscreen' => 'Keluar dari mode layar penuh',
+        'pindah_aplikasi' => 'Berpindah ke jendela atau aplikasi lain',
+        'lainnya' => 'Meninggalkan fokus layar ujian',
+    ];
 
     private AssessmentsModel $assessmentsModel;
     private AssessmentItemModel $itemModel;
     private AssessmentSubmissionModel $submissionModel;
     private StudentAnswerModel $answerModel;
+    private AccessLogModel $accessLogModel;
 
     public function __construct()
     {
@@ -24,6 +33,7 @@ class ExamService
         $this->itemModel = new AssessmentItemModel();
         $this->submissionModel = new AssessmentSubmissionModel();
         $this->answerModel = new StudentAnswerModel();
+        $this->accessLogModel = new AccessLogModel();
     }
 
     /**
@@ -131,6 +141,16 @@ class ExamService
             return ['ok' => false, 'error' => 'Waktu pengerjaan asesmen telah berakhir.'];
         }
 
+        // Cek jumlah pelanggaran fokus di server (kebal refresh halaman)
+        $violationCount = $this->accessLogModel->countExamViolations($studentId, (int) $submission['id']);
+        if ($violationCount > self::MAX_VIOLATION_WARNINGS) {
+            $this->submitExam($assessmentId, $studentId);
+            return [
+                'ok' => false,
+                'error' => 'Ujian Anda telah otomatis diakhiri karena melebihi batas ' . self::MAX_VIOLATION_WARNINGS . 'x peringatan meninggalkan layar ujian.',
+            ];
+        }
+
         // Ambil semua soal & opsi TANPA correct_answer dalam satu query JOIN
         $questions = $this->itemModel->getQuestionsForStudentExam($assessmentId);
         $answers = $this->answerModel->getAnswerMapBySubmission((int) $submission['id']);
@@ -141,6 +161,89 @@ class ExamService
             'submission' => $submission,
             'questions' => $questions,
             'answers' => $answers,
+            'violation_count' => $violationCount,
+            'max_warnings' => self::MAX_VIOLATION_WARNINGS,
+        ];
+    }
+
+    /**
+     * Mencatat pelanggaran fokus layar (pindah tab / keluar fullscreen / pindah aplikasi).
+     * Pelanggaran 1..2: peringatan. Pelanggaran > 2 (ke-3): ujian langsung diselesaikan otomatis.
+     */
+    public function recordExamViolation(int $assessmentId, int $studentId, string $reason): array
+    {
+        if ($assessmentId <= 0 || $studentId <= 0) {
+            return ['ok' => false, 'status' => 400, 'message' => 'Parameter tidak valid.'];
+        }
+
+        $assessment = $this->assessmentsModel->getForStudentById($assessmentId, $studentId);
+        if (!$assessment) {
+            return ['ok' => false, 'status' => 403, 'message' => 'Akses asesmen ditolak.'];
+        }
+
+        $submission = $this->submissionModel->getByAssessmentAndStudent($assessmentId, $studentId);
+        if (!is_array($submission)) {
+            return ['ok' => false, 'status' => 403, 'message' => 'Sesi pengerjaan belum dimulai.'];
+        }
+
+        if (in_array($submission['status'], ['Selesai', 'Sudah Dinilai'], true)) {
+            return [
+                'ok' => true,
+                'status' => 200,
+                'count' => $this->accessLogModel->countExamViolations($studentId, (int) $submission['id']),
+                'max_warnings' => self::MAX_VIOLATION_WARNINGS,
+                'force_submitted' => true,
+                'message' => 'Ujian sudah berstatus selesai.',
+            ];
+        }
+
+        if (empty($assessment['is_within_tolerance'])) {
+            $this->closeIfExpired($assessment, $submission);
+            return [
+                'ok' => true,
+                'status' => 200,
+                'count' => $this->accessLogModel->countExamViolations($studentId, (int) $submission['id']),
+                'max_warnings' => self::MAX_VIOLATION_WARNINGS,
+                'force_submitted' => true,
+                'message' => 'Waktu ujian telah berakhir.',
+            ];
+        }
+
+        $subId = (int) $submission['id'];
+        $safeReason = array_key_exists($reason, self::ALLOWED_VIOLATION_REASONS) ? $reason : 'lainnya';
+        $reasonLabel = self::ALLOWED_VIOLATION_REASONS[$safeReason];
+
+        $this->accessLogModel->record(
+            $studentId,
+            "EXAM_VIOLATION:sub={$subId}:ass={$assessmentId}:reason={$safeReason}"
+        );
+
+        $count = $this->accessLogModel->countExamViolations($studentId, $subId);
+        if ($count > self::MAX_VIOLATION_WARNINGS) {
+            $this->submitExam($assessmentId, $studentId);
+            $this->accessLogModel->record(
+                $studentId,
+                "EXAM_FORCE_SUBMIT:sub={$subId}:ass={$assessmentId}:violations={$count}"
+            );
+            return [
+                'ok' => true,
+                'status' => 200,
+                'count' => $count,
+                'max_warnings' => self::MAX_VIOLATION_WARNINGS,
+                'force_submitted' => true,
+                'reason_label' => $reasonLabel,
+                'message' => 'Batas ' . self::MAX_VIOLATION_WARNINGS . 'x peringatan telah terlampaui (' . $reasonLabel . '). Ujian Anda otomatis diakhiri dan dikumpulkan.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'count' => $count,
+            'max_warnings' => self::MAX_VIOLATION_WARNINGS,
+            'force_submitted' => false,
+            'reason_label' => $reasonLabel,
+            'message' => "Peringatan {$count} dari " . self::MAX_VIOLATION_WARNINGS . ": Terdeteksi {$reasonLabel}. Jika melebihi " . self::MAX_VIOLATION_WARNINGS . 'x peringatan, ujian otomatis diakhiri!',
         ];
     }
 

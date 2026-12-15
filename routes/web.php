@@ -142,6 +142,7 @@ Router::add('GET', '/siswa/diskusi', SiswaDashboardController::class, 'diskusi',
 Router::add('GET', '/siswa/assessment', SiswaExamController::class, 'index', [AuthMiddleware::class, $siswaOnly]);
 Router::add('GET', '/siswa/assessment/([0-9]+)', SiswaExamController::class, 'take', [AuthMiddleware::class, $siswaOnly]);
 Router::add('POST', '/siswa/assessment/([0-9]+)/answer', SiswaExamController::class, 'saveAnswer', [AuthMiddleware::class, $siswaOnly]);
+Router::add('POST', '/siswa/assessment/([0-9]+)/violation', SiswaExamController::class, 'reportViolation', [AuthMiddleware::class, $siswaOnly]);
 Router::add('POST', '/siswa/assessment/([0-9]+)/submit', SiswaExamController::class, 'submit', [AuthMiddleware::class, $siswaOnly]);
 Router::add('GET', '/siswa/riwayat', SiswaExamController::class, 'riwayat', [AuthMiddleware::class, $siswaOnly]);
 Router::add('GET', '/siswa/nilai', SiswaExamController::class, 'nilai', [AuthMiddleware::class, $siswaOnly]);

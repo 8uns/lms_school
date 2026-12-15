@@ -7,6 +7,8 @@ $rows = is_array($data['monitoring_rows'] ?? null) ? $data['monitoring_rows'] : 
 $selectedId = (int) ($data['selected_assessment_id'] ?? 0);
 $serverUnixNow = (int) ($data['server_unix_now'] ?? time());
 $toleranceMinutes = (int) ($data['tolerance_minutes'] ?? 5);
+$violationMap = is_array($data['violation_map'] ?? null) ? $data['violation_map'] : [];
+$maxWarnings = (int) ($data['max_warnings'] ?? 2);
 
 $countWorking = 0;
 $countDone = 0;
@@ -223,6 +225,7 @@ $monitoringTimePayload = [
                                 <th class="py-3.5 px-4">Asesmen</th>
                                 <th class="py-3.5 px-4">Waktu Live</th>
                                 <th class="py-3.5 px-4">Status</th>
+                                <th class="py-3.5 px-4 text-center">Pelanggaran</th>
                                 <th class="py-3.5 px-4">Mulai</th>
                                 <th class="py-3.5 px-4">Kumpul</th>
                                 <th class="py-3.5 px-4 text-right">Nilai</th>
@@ -268,6 +271,27 @@ $monitoringTimePayload = [
                                         <span class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap <?= $badgeClass ?>">
                                             <?= e($st) ?>
                                         </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        <?php
+                                        $rowSubId = (int) ($row['submission_id'] ?? 0);
+                                        $vCount = $rowSubId > 0 ? (int) ($violationMap[$rowSubId] ?? 0) : 0;
+                                        ?>
+                                        <?php if ($rowSubId <= 0): ?>
+                                            <span class="text-xs text-slate-400">—</span>
+                                        <?php elseif ($vCount > $maxWarnings): ?>
+                                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                                                <?= $vCount ?> (Auto-Selesai)
+                                            </span>
+                                        <?php elseif ($vCount > 0): ?>
+                                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                                                <?= $vCount ?> / <?= $maxWarnings ?>
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                                0
+                                            </span>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                                         <?= e($row['started_at'] ?? '—') ?>

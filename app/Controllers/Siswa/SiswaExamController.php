@@ -64,9 +64,43 @@ class SiswaExamController extends Controller
             'submission' => $result['submission'],
             'questions' => $result['questions'],
             'answers' => $result['answers'],
+            'violation_count' => (int) ($result['violation_count'] ?? 0),
+            'max_warnings' => (int) ($result['max_warnings'] ?? ExamService::MAX_VIOLATION_WARNINGS),
         ];
 
         $this->renderPage('siswa/kerjakan-ujian', $data);
+    }
+
+    public function reportViolation(string $assessmentId): void
+    {
+        $studentId = (int) Session::get('user_id', 0);
+        Session::writeClose();
+
+        $reason = $this->request->postString('reason', '');
+        $contentType = (string) ($_SERVER['CONTENT_TYPE'] ?? '');
+        if ($reason === '' && str_contains(strtolower($contentType), 'application/json')) {
+            $raw = file_get_contents('php://input');
+            if (is_string($raw) && $raw !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded) && isset($decoded['reason']) && is_string($decoded['reason'])) {
+                    $reason = trim($decoded['reason']);
+                }
+            }
+        }
+
+        $result = $this->examService->recordExamViolation((int) $assessmentId, $studentId, $reason);
+        Response::json(
+            [
+                'ok' => (bool) ($result['ok'] ?? false),
+                'count' => (int) ($result['count'] ?? 0),
+                'max_warnings' => (int) ($result['max_warnings'] ?? ExamService::MAX_VIOLATION_WARNINGS),
+                'force_submitted' => (bool) ($result['force_submitted'] ?? false),
+                'reason_label' => (string) ($result['reason_label'] ?? ''),
+                'message' => (string) ($result['message'] ?? ''),
+                'redirect' => base_url('/siswa/riwayat?auto_finish=violation'),
+            ],
+            (int) ($result['status'] ?? 200)
+        );
     }
 
     public function saveAnswer(string $assessmentId): void
@@ -134,6 +168,14 @@ class SiswaExamController extends Controller
 
     public function riwayat(): void
     {
+        if ($this->request->get('auto_finish') === 'violation') {
+            Session::setFlash(
+                'error_message',
+                'Ujian Anda telah otomatis diakhiri dan dikumpulkan karena melebihi batas ' . ExamService::MAX_VIOLATION_WARNINGS . 'x peringatan keluar layar penuh / pindah tab / pindah aplikasi.'
+            );
+            $this->redirect('/siswa/riwayat');
+        }
+
         $data = $this->baseViewData('Riwayat Ujian');
         $studentId = (int) Session::get('user_id', 0);
 

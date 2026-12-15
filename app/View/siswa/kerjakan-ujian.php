@@ -8,6 +8,8 @@
 $assessmentId = (int) ($assessment['id'] ?? 0);
 $category = (string) ($assessment['category'] ?? 'Pilihan Ganda');
 $remainingSeconds = max(0, (int) ($assessment['remaining_seconds'] ?? 0));
+$violationCount = (int) ($violation_count ?? 0);
+$maxWarnings = (int) ($max_warnings ?? 2);
 $questions = is_array($questions ?? null) ? $questions : [];
 $answers = is_array($answers ?? null) ? $answers : [];
 
@@ -15,9 +17,13 @@ $bootstrapPayload = [
     'assessmentId' => $assessmentId,
     'category' => $category,
     'remainingSeconds' => $remainingSeconds,
+    'violationCount' => $violationCount,
+    'maxWarnings' => $maxWarnings,
     'saveUrl' => base_url('/siswa/assessment/' . $assessmentId . '/answer'),
+    'violationUrl' => base_url('/siswa/assessment/' . $assessmentId . '/violation'),
     'submitUrl' => base_url('/siswa/assessment/' . $assessmentId . '/submit'),
     'redirectUrl' => base_url('/siswa/riwayat'),
+    'violationRedirectUrl' => base_url('/siswa/riwayat?auto_finish=violation'),
     'questionIds' => array_map(static fn (array $q): int => (int) $q['question_id'], $questions),
     'answers' => (object) $answers,
 ];
@@ -44,9 +50,20 @@ $bootstrapPayload = [
                 </h1>
             </div>
 
-            <div class="flex items-center gap-2.5 sm:gap-3">
+            <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
+                <!-- Indikator Peringatan Fokus -->
+                <div class="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-xl border"
+                     :class="violationCount === 0
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                        : (violationCount >= maxWarnings
+                            ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-700'
+                            : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800')">
+                    <i class="ri-shield-check-line"></i>
+                    <span>Peringatan: <span x-text="violationCount"></span>/<span x-text="maxWarnings"></span></span>
+                </div>
+
                 <!-- Status simpan -->
-                <div class="hidden sm:flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg"
+                <div class="hidden md:flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg"
                      :class="{
                         'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300': saveState === 'saved',
                         'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300': saveState === 'saving',
@@ -81,15 +98,16 @@ $bootstrapPayload = [
     </header>
 
     <!-- Banner ketika waktu habis & menunggu jitter acak 0-60 detik -->
-    <div x-show="isLocked" x-cloak class="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-4 py-3">
+    <div x-show="isLocked && !forceFinishedByViolation" x-cloak class="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-4 py-3">
         <div class="max-w-6xl mx-auto flex items-center gap-3 text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-200">
             <i class="ri-loader-4-line animate-spin text-lg shrink-0"></i>
             <span x-text="autoSubmitNotice"></span>
         </div>
     </div>
 
-    <!-- Main Exam Workspace -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Main Exam Workspace (disembunyikan/diblur saat gerbang layar penuh atau peringatan aktif) -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 transition-all"
+          :class="(!examStarted || warningModal || forceFinishedByViolation) ? 'blur-md pointer-events-none select-none' : ''">
 
         <!-- Kolom Soal -->
         <section class="lg:col-span-8 space-y-4">
@@ -117,7 +135,7 @@ $bootstrapPayload = [
                                     Bobot: <?= e(rtrim(rtrim(number_format($qPoints, 2, ',', '.'), '0'), ',')) ?> poin
                                 </span>
                             </div>
-                            <span class="text-xs font-semibold sm:hidden"
+                            <span class="text-xs font-semibold md:hidden"
                                   :class="saveState === 'error' ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'"
                                   x-text="saveLabel"></span>
                         </div>
@@ -285,10 +303,100 @@ $bootstrapPayload = [
         </aside>
     </main>
 
-    <!-- Form POST tersembunyi untuk fallback submit -->
+    <!-- Form POST tersembunyi untuk submit manual / fallback -->
     <form x-ref="submitForm" method="POST" action="<?= e(base_url('/siswa/assessment/' . $assessmentId . '/submit')) ?>" class="hidden">
         <?= csrf_field() ?>
     </form>
+
+    <!-- Gerbang Awal Layar Penuh & Tata Tertib Ujian -->
+    <div x-show="!examStarted && !forceFinishedByViolation" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-sky-950/60 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <i class="ri-fullscreen-line text-2xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-800 dark:text-white">Mode Pengawasan Ujian</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400"><?= e($assessment['title'] ?? 'Ujian') ?></p>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 space-y-2 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                <p class="font-bold flex items-center gap-1.5">
+                    <i class="ri-alarm-warning-line text-base"></i>
+                    <span>Peraturan Layar Ujian:</span>
+                </p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>Ujian dikerjakan dalam <strong>Mode Layar Penuh (Fullscreen)</strong> hingga Anda menekan <strong>Kumpulkan Ujian</strong>.</li>
+                    <li>Dilarang keluar layar penuh, membuka tab baru/tab lain, atau berpindah ke jendela aplikasi lain.</li>
+                    <li>Sistem mencatat setiap pelanggaran di server (maksimal <strong><?= $maxWarnings ?>x peringatan</strong>).</li>
+                    <li>Jika melebihi <strong><?= $maxWarnings ?>x peringatan</strong> (pelanggaran ke-<?= $maxWarnings + 1 ?>), ujian <strong>langsung otomatis selesai dan dikumpulkan</strong> walaupun belum selesai dikerjakan.</li>
+                </ul>
+            </div>
+
+            <div x-show="violationCount > 0" x-cloak class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300">
+                Catatan server: Anda sudah memiliki <span x-text="violationCount"></span> dari <span x-text="maxWarnings"></span> peringatan pada sesi ujian ini.
+            </div>
+
+            <button type="button"
+                    @click="enterExamFullscreen()"
+                    class="w-full py-3 px-5 rounded-xl text-sm sm:text-base font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md transition-all cursor-pointer flex items-center justify-center gap-2">
+                <i class="ri-fullscreen-fill text-lg"></i>
+                <span>Aktifkan Layar Penuh &amp; Kerjakan Ujian</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Overlay Peringatan Pelanggaran (1..2) -->
+    <div x-show="warningModal && !forceFinishedByViolation" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl border-2 border-amber-400 dark:border-amber-600 max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <i class="ri-error-warning-fill text-3xl"></i>
+            </div>
+            <div>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                    Peringatan <span x-text="violationCount"></span> / <span x-text="maxWarnings"></span>
+                </span>
+                <h3 class="text-lg font-extrabold text-slate-800 dark:text-white mt-2">
+                    Pelanggaran Fokus Terdeteksi!
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5" x-text="lastViolationMessage"></p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                <template x-if="violationCount >= maxWarnings">
+                    <span>PERINGATAN TERAKHIR! 1 pelanggaran lagi akan langsung mengakhiri dan mengumpulkan ujian Anda secara otomatis.</span>
+                </template>
+                <template x-if="violationCount < maxWarnings">
+                    <span>Sisa toleransi peringatan Anda tinggal <strong x-text="maxWarnings - violationCount"></strong> kali lagi.</span>
+                </template>
+            </div>
+
+            <button type="button"
+                    @click="resumeExamFullscreen()"
+                    class="w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-sm cursor-pointer flex items-center justify-center gap-2">
+                <i class="ri-fullscreen-line text-base"></i>
+                <span>Kembali ke Layar Penuh &amp; Lanjutkan</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Overlay Ujian Diakhiri Otomatis (> 2x pelanggaran / ke-3) -->
+    <div x-show="forceFinishedByViolation" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-rose-950/90 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl border-2 border-rose-500 max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                <i class="ri-lock-2-fill text-3xl"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-rose-700 dark:text-rose-400">
+                Ujian Diakhiri Otomatis
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300" x-text="lastViolationMessage"></p>
+            <div class="flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 pt-1">
+                <i class="ri-loader-4-line animate-spin text-base"></i>
+                <span>Mengalihkan ke halaman riwayat ujian...</span>
+            </div>
+        </div>
+    </div>
 
     <!-- Modal Konfirmasi Kumpulkan Ujian -->
     <div x-show="confirmModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
@@ -346,6 +454,17 @@ function examRunner() {
         debounceTimer: null,
         countdownInterval: null,
 
+        // Pengawas layar penuh & fokus
+        examStarted: false,
+        fullscreenSupported: false,
+        enteringFullscreen: false,
+        violationCount: Number(cfg.violationCount || 0),
+        maxWarnings: Number(cfg.maxWarnings || 2),
+        warningModal: false,
+        forceFinishedByViolation: false,
+        lastViolationMessage: '',
+        lastViolationAt: 0,
+
         get answeredCount() {
             let count = 0;
             for (const qid of this.questionIds) {
@@ -368,7 +487,72 @@ function examRunner() {
             return typeof v === 'string' && v.trim() !== '';
         },
 
+        isFullscreenActive() {
+            return Boolean(
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.msFullscreenElement
+            );
+        },
+
+        async requestBrowserFullscreen() {
+            const el = document.documentElement;
+            const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            if (typeof fn !== 'function') {
+                this.fullscreenSupported = false;
+                return false;
+            }
+            this.fullscreenSupported = true;
+            this.enteringFullscreen = true;
+            try {
+                await fn.call(el);
+                return true;
+            } catch (e) {
+                return false;
+            } finally {
+                setTimeout(() => {
+                    this.enteringFullscreen = false;
+                }, 400);
+            }
+        },
+
+        async enterExamFullscreen() {
+            await this.requestBrowserFullscreen();
+            this.examStarted = true;
+            this.warningModal = false;
+        },
+
+        async resumeExamFullscreen() {
+            await this.requestBrowserFullscreen();
+            this.warningModal = false;
+        },
+
         init() {
+            this.fullscreenSupported = Boolean(
+                document.documentElement.requestFullscreen ||
+                document.documentElement.webkitRequestFullscreen ||
+                document.documentElement.msRequestFullscreen
+            );
+
+            // Pasang pengawas pindah tab, pindah aplikasi, dan keluar layar penuh
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    this.handleFocusViolation('pindah_tab');
+                }
+            });
+
+            window.addEventListener('blur', () => {
+                this.handleFocusViolation('pindah_aplikasi');
+            });
+
+            const onFsChange = () => {
+                if (this.examStarted && this.fullscreenSupported && !this.enteringFullscreen && !this.isFullscreenActive()) {
+                    this.handleFocusViolation('keluar_fullscreen');
+                }
+            };
+            document.addEventListener('fullscreenchange', onFsChange);
+            document.addEventListener('webkitfullscreenchange', onFsChange);
+
             if (this.remainingSeconds <= 0) {
                 this.triggerAutoSubmitWithJitter();
                 return;
@@ -382,6 +566,71 @@ function examRunner() {
                     this.triggerAutoSubmitWithJitter();
                 }
             }, 1000);
+        },
+
+        async handleFocusViolation(reason) {
+            if (!this.examStarted || this.isLocked || this.submitting || this.forceFinishedByViolation || this.enteringFullscreen) {
+                return;
+            }
+
+            // Cooldown 2 detik agar 1 aksi (mis. Alt+Tab yg memicu blur + visibilitychange + fullscreenchange) hanya dihitung 1x
+            const now = Date.now();
+            if (now - this.lastViolationAt < 2000) {
+                return;
+            }
+            this.lastViolationAt = now;
+
+            if (this.dirtyQuestionId !== null) {
+                await this.saveAnswerNow(this.dirtyQuestionId);
+            }
+
+            try {
+                const res = await fetch(cfg.violationUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-Token': csrfToken
+                    },
+                    body: JSON.stringify({ reason })
+                });
+                const json = await res.json().catch(() => ({}));
+
+                if (typeof json.count === 'number') {
+                    this.violationCount = json.count;
+                } else {
+                    this.violationCount++;
+                }
+
+                this.lastViolationMessage = json.message || 'Anda terdeteksi meninggalkan layar ujian.';
+
+                if (json.force_submitted || this.violationCount > this.maxWarnings) {
+                    this.isLocked = true;
+                    this.confirmModal = false;
+                    this.warningModal = false;
+                    this.forceFinishedByViolation = true;
+                    if (this.countdownInterval) clearInterval(this.countdownInterval);
+                    setTimeout(() => {
+                        window.location.href = json.redirect || cfg.violationRedirectUrl;
+                    }, 2000);
+                    return;
+                }
+
+                this.confirmModal = false;
+                this.warningModal = true;
+            } catch (e) {
+                // Fallback lokal bila jaringan sesaat terputus
+                this.violationCount++;
+                this.lastViolationMessage = `Peringatan ${this.violationCount} dari ${this.maxWarnings}: Dilarang meninggalkan layar ujian!`;
+                if (this.violationCount > this.maxWarnings) {
+                    this.isLocked = true;
+                    this.forceFinishedByViolation = true;
+                    this.$refs.submitForm.submit();
+                    return;
+                }
+                this.warningModal = true;
+            }
         },
 
         async goTo(index) {
@@ -463,6 +712,9 @@ function examRunner() {
             if (this.dirtyQuestionId !== null) {
                 await this.saveAnswerNow(this.dirtyQuestionId);
             }
+            if (this.isFullscreenActive() && document.exitFullscreen) {
+                try { await document.exitFullscreen(); } catch (e) {}
+            }
             this.$refs.submitForm.submit();
         },
 
@@ -470,6 +722,7 @@ function examRunner() {
             if (this.isLocked) return;
             this.isLocked = true;
             this.confirmModal = false;
+            this.warningModal = false;
 
             // Jeda acak 0-60 detik (AGENTS.md §8) agar 500 siswa tidak menumbuk server pada detik yang sama
             let jitterSec = Math.floor(Math.random() * 61);

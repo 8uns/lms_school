@@ -8,12 +8,14 @@ use App\Core\Controller;
 use App\Core\Session;
 use App\Core\View;
 use App\Models\AcademicyearsModel;
+use App\Models\AccessLogModel;
 use App\Models\AssessmentItemModel;
 use App\Models\AssessmentsModel;
 use App\Models\AssessmentSubmissionModel;
 use App\Models\QuestionBankModel;
 use App\Models\StudentAnswerModel;
 use App\Services\AssessmentService;
+use App\Services\ExamService;
 use Config\Sidebar;
 
 class GuruAssessmentController extends Controller
@@ -25,6 +27,7 @@ class GuruAssessmentController extends Controller
     private QuestionBankModel $questionBankModel;
     private AcademicyearsModel $academicYearsModel;
     private AssessmentService $assessmentService;
+    private AccessLogModel $accessLogModel;
 
     public function __construct()
     {
@@ -36,6 +39,7 @@ class GuruAssessmentController extends Controller
         $this->questionBankModel = new QuestionBankModel();
         $this->academicYearsModel = new AcademicyearsModel();
         $this->assessmentService = new AssessmentService();
+        $this->accessLogModel = new AccessLogModel();
     }
 
     private function baseData(string $page, string|false $subpage = false): array
@@ -235,7 +239,11 @@ class GuruAssessmentController extends Controller
             : $this->assessmentsModel->getServerUnixNow();
         $data['tolerance_minutes'] = AssessmentsModel::EXAM_TOLERANCE_MINUTES;
         $data['selected_assessment_id'] = $selectedId;
-        $data['monitoring_rows'] = $this->submissionModel->getMonitoringList($teacherId, $selectedId);
+        $monitoringRows = $this->submissionModel->getMonitoringList($teacherId, $selectedId);
+        $studentIds = array_map(static fn ($r) => (int) ($r['student_id'] ?? 0), $monitoringRows);
+        $data['monitoring_rows'] = $monitoringRows;
+        $data['violation_map'] = $this->accessLogModel->getExamViolationMapForStudents($studentIds);
+        $data['max_warnings'] = ExamService::MAX_VIOLATION_WARNINGS;
 
         $this->renderDashboard('guru/monitoring-ujian', $data);
     }
