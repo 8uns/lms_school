@@ -55,7 +55,17 @@ SuperAdmin memiliki kendali penuh atas pengelolaan akun Admin, audit aktivitas s
 - Menampilkan riwayat aktivitas sensitif sistem (`access_logs`), seperti login berhasil/gagal, ganti password, publikasi asesmen, perubahan nilai, hapus data, serta catatan pelanggaran fokus ujian siswa (`EXAM_VIOLATION` & `EXAM_FORCE_SUBMIT`).
 - Gunakan kotak **Cari** (nama/aktivitas/IP) dan dropdown **Filter Level** (`Info`, `Warning`, `Danger/Error`), lalu klik **Detail** untuk melihat payload lengkap (termasuk User-Agent perangkat).
 
-> **Catatan Fitur SuperAdmin Tahap Berikutnya:** Menu *Force Logout User*, *Restore Deleted Data*, dan *Backup & Restore Database* saat ini belum aktif dan dijadwalkan pada tahap pengembangan berikutnya.
+### 2.4 Force Logout User (`/administrator/logout-force`)
+- Menampilkan daftar seluruh sesi pengguna yang sedang login aktif (beserta jumlah per role: Siswa, Guru, Admin, SuperAdmin) tanpa mengekspos ID sesi mentah.
+- Tersedia tombol darurat untuk mengakhiri sesi **Semua Pengguna Lain (Kecuali Saya)**, **Logout Semua Siswa**, **Logout Semua Guru**, maupun **Keluarkan** pada satu pengguna tertentu.
+
+### 2.5 Restore Deleted Data (`/administrator/restore`)
+- Menampilkan data yang terhapus lunak (*soft delete*) dalam 4 tab: **Pengguna**, **Kelas**, **Mata Pelajaran**, dan **Tahun Ajaran** (terpaginasi 15 data/halaman + pencarian).
+- Klik **Pulihkan** untuk mengaktifkan kembali data tersebut (khusus Tahun Ajaran dipulihkan dalam status non-aktif agar tidak bentrok dengan periode berjalan).
+
+### 2.6 Backup & Restore Database (`/administrator/backup`)
+- Klik **Buat Backup Baru (.sql)** untuk membuat snapshot database penuh secara aman ke folder privat server (`storage/backups/`).
+- Tersedia daftar file backup beserta tombol **Unduh** dan **Hapus**. Simpan salinan backup di tempat aman/terenkripsi; proses *restore* database penuh disarankan dilakukan melalui MySQL CLI server (`mysql -u root -p lms_school_db < nama_file.sql`).
 
 ---
 
@@ -80,14 +90,21 @@ Admin bertugas menyiapkan seluruh data akademik pada awal setiap semester. **Iku
 
 ### Langkah 4 — Susun Rombel Siswa (`/admin/rombel-siswa`)
 1. Pilih periode **Tahun Ajaran / Semester** yang ingin diatur.
-2. Pilih kelas tujuan lalu tambahkan siswa ke kelas tersebut (satu siswa hanya bisa masuk ke **1 kelas** pada semester yang sama).
+2. Pilih kelas tujuan lalu tambahkan siswa ke kelas tersebut (satu siswa hanya bisa masuk ke **1 kelas** pada semester yang sama), atau gunakan tombol **Duplikasi Semester** untuk menyalin seluruh rombel aktif dari semester sebelumnya tanpa membuat duplikat.
 3. Klik kelas untuk melihat daftar siswa terdaftar dan menghapus keanggotaan bila siswa pindah kelas.
 
 ### Langkah 5 — Susun Penugasan Guru (`/admin/penugasan-guru`)
 - Tentukan guru mana mengajar **Mata Pelajaran** apa di **Kelas** mana pada **Semester** aktif.
-- Penugasan ini menjadi dasar agar Guru dapat membuat **Bank Soal** dan **Asesmen** untuk kelas tersebut.
+- Saat pergantian semester, klik tombol **Duplikasi** untuk menyalin seluruh penugasan aktif dari semester sebelumnya secara cepat.
+- Penugasan ini menjadi dasar agar Guru dapat membuat **Bahan Ajar**, **Bank Soal**, dan **Asesmen** untuk kelas tersebut.
 
-> **Catatan Fitur Admin Tahap Berikutnya:** Menu *Kurikulum/RPP* dan *Rekapitulasi Data* saat ini masih berupa halaman placeholder (*Coming Soon*).
+### Langkah 6 — Kelola Kurikulum / RPP (`/admin/kurikulum-rpp`)
+- Klik **Unggah Dokumen RPP**, pilih Semester, Mata Pelajaran, dan lampirkan dokumen `PDF`, `DOC`, atau `DOCX` (maks. 10 MB).
+- Dokumen tersimpan di folder privat server dan otomatis hanya dapat diunduh oleh guru yang mengampu mata pelajaran tersebut pada semester terkait.
+
+### Langkah 7 — Rekapitulasi Data & Ekspor Excel / CSV (`/admin/rekap-data`)
+- Pantau total siswa per tingkat (`VII`, `VIII`, `IX`) serta sebaran per kelas untuk setiap semester.
+- Saring berdasarkan Semester, Kelas, atau pencarian nama/NISN (paginasi 15 data/halaman), lalu klik **Ekspor Excel (.xlsx)** atau **Ekspor CSV** untuk mengunduh laporan.
 
 ---
 
@@ -140,8 +157,12 @@ Seluruh fitur evaluasi dan ujian Guru sudah aktif penuh. Guru hanya dapat meliha
 - Klik **Lihat Siswa** untuk melihat tabel nilai seluruh siswa pada kelas tersebut:
   - Untuk **Pilihan Ganda**, status `Selesai` sudah langsung dihitung sebagai nilai akhir oleh server.
   - Klik **Lihat Jawaban** (`/guru/jawaban-siswa/{submission_id}`) pada baris siswa mana pun (baik Pilihan Ganda maupun Esai/Portofolio/Proyek) untuk memeriksa jawaban per soal, sorotan **Jawaban Siswa vs Kunci Jawaban**, status *Benar/Salah/Tidak Dijawab*, poin per soal, dan catatan umpan balik.
+  - Klik **Ekspor Excel (.xlsx)** di kanan atas halaman detail nilai kelas untuk mengunduh rekap nilai seluruh siswa dalam format Microsoft Excel.
 
-> **Catatan Fitur Guru Tahap Berikutnya:** Menu *Bahan Ajar*, *Diskusi Materi*, dan *Akses Perencanaan* saat ini masih berupa tampilan awal (backend dijadwalkan pada tahap berikutnya).
+### 4.7 Bahan Ajar, Diskusi Materi & Akses Perencanaan (RPP)
+- **Bahan Ajar (`/guru/bahan-ajar`):** Buat materi berbasis teks dan/atau lampiran file (PDF, Word, PPT, Excel, gambar maks. 10 MB), atur status `Draft`/`Publish`, lalu buka **Detail** untuk memantau **Jejak Baca Siswa** (daftar siswa yang telah membuka materi) serta membalas atau memoderasi komentar.
+- **Diskusi Materi (`/guru/diskusi-materi`):** Pantau seluruh komentar siswa terbaru lintas bahan ajar Anda pada satu halaman (terpaginasi 15 data/halaman).
+- **Akses Perencanaan (`/guru/akses-perencanaan`):** Lihat dan unduh dokumen RPP yang diunggah Admin khusus untuk mata pelajaran yang Anda ampu.
 
 ---
 
@@ -181,7 +202,9 @@ Seluruh fitur evaluasi dan ujian Guru sudah aktif penuh. Guru hanya dapat meliha
   - **Esai / Portofolio / Proyek:** Nilai akhir, poin per soal, dan catatan guru baru terbuka setelah Guru selesai melakukan koreksi manual (status **Sudah Dinilai**).
 - **Lihat Nilai:** Menampilkan ringkasan rata-rata nilai Pilihan Ganda, Esai/Proyek, rata-rata keseluruhan, dan tautan **Lihat Pembahasan** untuk setiap asesmen yang nilainya sudah dirilis.
 
-> **Catatan Fitur Siswa Tahap Berikutnya:** Menu *Materi Pembelajaran* dan *Diskusi Saya* saat ini masih berupa tampilan awal (backend dijadwalkan pada tahap berikutnya).
+### 5.5 Materi Pembelajaran & Diskusi Kelas (`/siswa/materi`, `/siswa/diskusi`)
+- **Materi Pembelajaran (`/siswa/materi`):** Menampilkan seluruh bahan ajar berstatus `Publish` untuk kelas Anda pada semester aktif (dilengkapi filter mata pelajaran & pencarian). Membuka materi atau mengunduh lampiran otomatis mencatat **Jejak Baca** sehingga status berubah dari **Baru** menjadi **Sudah Dibaca**.
+- **Diskusi Kelas (`/siswa/diskusi`):** Bertanya atau berdiskusi langsung di bagian bawah setiap materi, memantau aktivitas diskusi terbaru kelas Anda, serta menghapus komentar yang Anda tulis sendiri bila diperlukan.
 
 ---
 

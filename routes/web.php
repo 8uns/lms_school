@@ -7,6 +7,7 @@ use App\Middlewares\AuthMiddleware;
 use App\Middlewares\RoleMiddleware;
 use App\Controllers\Auth\AuthController;
 use App\Controllers\Auth\GuideController;
+use App\Controllers\Auth\NavbarController;
 use App\Controllers\SuperAdmin\SuperAdminDashboardController;
 use App\Controllers\SuperAdmin\SuperAdminMaintenanceController;
 use App\Controllers\Admin\AdminDashboardController;
@@ -36,6 +37,8 @@ $guideRoles = RoleMiddleware::class . ':Admin,Guru,Siswa';
 
 // ===== Protected Root, Panduan & Coming Soon =====
 Router::add('GET', '/', AuthController::class, 'index', [AuthMiddleware::class, $allRoles]);
+Router::add('GET', '/cari', NavbarController::class, 'search', [AuthMiddleware::class, $allRoles]);
+Router::add('GET', '/notifikasi', NavbarController::class, 'notifications', [AuthMiddleware::class, $allRoles]);
 Router::add('GET', '/panduan', GuideController::class, 'index', [AuthMiddleware::class, $guideRoles]);
 Router::add('GET', '/cooming-soon', AuthController::class, 'coomingSoon');
 

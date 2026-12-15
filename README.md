@@ -12,7 +12,7 @@ Aplikasi web **Learning Management System (LMS) & Asesmen Digital** untuk **SMP 
 - **Backend:** PHP 8.5 (Custom MVC, PDO prepared statements)
 - **Dependensi PHP (Composer):**
   - `vlucas/phpdotenv` — manajemen konfigurasi `.env`
-  - `phpoffice/phpspreadsheet` — impor data siswa dari Excel (`.xlsx`/`.xls`)
+  - `phpoffice/phpspreadsheet` — impor siswa & ekspor laporan/nilai ke Excel (`.xlsx`/`.xls`)
 - **Frontend:** Tailwind CSS v4, Alpine.js v3, Remixicon (seluruh aset disajikan lokal untuk keandalan jaringan LAN/offline sekolah)
 - **Web Server:** Nginx + PHP-FPM (produksi), `php -S` (pengembangan lokal)
 
@@ -27,7 +27,7 @@ lms_app/
 │   ├── Core/            # Engine inti (Router, Database, Session, Request, Response, View, Helper, Functions)
 │   ├── Middlewares/     # Filter keamanan (AuthMiddleware, RoleMiddleware, CsrfMiddleware)
 │   ├── Models/          # Satu-satunya lapisan query SQL (PDO)
-│   ├── Services/        # Logika bisnis multi-langkah (Auth, Impor Siswa, Rombel, Bank Soal, Asesmen, Mesin Ujian)
+│   ├── Services/        # Logika bisnis multi-langkah (Auth, Impor/Ekspor Excel, Upload Aman, Rombel, Bank Soal, Asesmen, Mesin Ujian, Sesi, Backup DB)
 │   └── View/            # Template antarmuka per peran & layouts/ bersama (kebab-case.php)
 ├── config/              # Konfigurasi aplikasi, database, autentikasi, dan menu sidebar per role
 ├── database/
@@ -69,30 +69,29 @@ Browser → public/index.php → routes/web.php → Router
 - [x] Otorisasi berbasis role (`AuthMiddleware`, `RoleMiddleware`), proteksi IDOR, proteksi Host Header Injection (`APP_URL` di produksi), serta `TRUSTED_PROXIES` untuk `X-Forwarded-For`
 - [x] Proteksi CSRF otomatis pada seluruh endpoint mutasi (`CsrfMiddleware` + `csrf_field()` + header `X-CSRF-Token`)
 - [x] Header keamanan produksi (`Content-Security-Policy`, `Permissions-Policy`, `Cache-Control: no-store`, `X-Frame-Options`, `HSTS` saat HTTPS, hapus `X-Powered-By`), perlindungan XSS (`e()` & `js_attr()`), cookie `HttpOnly`/`SameSite=Lax`/`Secure`, sinkronisasi waktu WIT (`+09:00`), dan log audit `access_logs`
-- [x] Validasi upload Excel impor siswa (MIME asli, ekstensi, batas ukuran 5 MB, batas baris)
-- [x] **Optimasi Paginasi Server-Side (`10–15` baris/halaman)** pada seluruh 14 halaman daftar/tabel besar beserta pencarian server dan statistik agregasi SQL
-- [x] **Tema Dark/Light manual** (anti-FOUC + cache-busting `?v=`), favicon Tut Wuri Handayani, halaman login berlatar foto sekolah dengan efek blur, serta **Halaman Panduan Penggunaan (`/panduan`) berbasis JSON** (`config/guides.json`) untuk Admin, Guru, dan Siswa
+- [x] Validasi upload file privat (`FileUploadService`: MIME asli `finfo`, allow-list ekstensi, batas 10 MB, nama acak di `storage/uploads/`, proteksi *path traversal*, unduhan terotorisasi) serta validasi impor Excel siswa (maks. 5 MB) & proteksi *Excel Formula Injection* saat ekspor
+- [x] **Optimasi Paginasi Server-Side (`10–15` baris/halaman)** pada seluruh halaman daftar/tabel besar beserta pencarian server dan statistik agregasi SQL
+- [x] **Tema Dark/Light manual** (anti-FOUC + cache-busting `?v=`), favicon Tut Wuri Handayani, halaman login berlatar foto sekolah dengan efek blur, serta **Halaman Panduan Penggunaan (`/panduan`) berbasis JSON** (`config/guides.json` v1.3) untuk Admin, Guru, dan Siswa
 
-### Fitur per Peran
+### Fitur per Peran (44/44 Menu Sidebar Aktif)
 - **SuperAdmin**
   - [x] Dashboard statistik riil, manajemen akun Admin (paginasi 15/hal), Monitoring Log System (`access_logs`, paginasi 15/hal + filter level), serta akses penuh seluruh menu Admin
-  - [ ] Force Logout User, Restore Deleted Data, Backup & Restore Database
+  - [x] **Force Logout User** (`/administrator/logout-force`: akhiri sesi semua pengguna lain, per role, atau per sesi), **Restore Deleted Data** (`/administrator/restore`: 4 tab *soft-delete*), dan **Backup Database** (`/administrator/backup`: snapshot `.sql` PDO murni ke `storage/backups/`, unduh & hapus)
 - **Admin**
   - [x] Master data: Tahun Ajaran, Kelas, Mata Pelajaran, Akun Guru (paginasi 15/hal), Akun Siswa (paginasi 15/hal + impor Excel)
-  - [x] Penugasan Guru (paginasi 15/hal), Rombel Siswa (paginasi 15/hal per kelas), dan Halaman Panduan (`/panduan`)
-  - [ ] Duplikasi rombel & penugasan antar semester, CRUD Kurikulum/RPP (`lesson_plans`), Rekapitulasi Data & ekspor laporan
+  - [x] Penugasan Guru & Rombel Siswa (paginasi 15/hal + **duplikasi antar semester**), **Kurikulum/RPP** (`/admin/kurikulum-rpp`: upload/unduh aman PDF/Word), **Rekapitulasi Data & Ekspor Excel/CSV** (`/admin/rekap-data`), dan Halaman Panduan (`/panduan`)
 - **Guru**
   - [x] **Bank Soal Lengkap:** 4 tipe soal (`Pilihan Ganda`, `Esai`, `Portofolio`, `Proyek`), CRUD, salin/duplikasi soal, penguncian otomatis soal `Publish`, serta paginasi 12/hal
-  - [x] **Daftar Asesmen:** buat/ubah/hapus `Draft`, kelola soal & bobot poin, `Publish`, filter **Tahun Ajaran/Semester** (termasuk riwayat), 5 tab filter waktu, urutan prioritas, dan paginasi 12/hal
+  - [x] **Daftar Asesmen:** buat/ubah/hapus `Draft`, kelola soal & bobot poin, `Publish` (modal konfirmasi), filter **Tahun Ajaran/Semester** (termasuk riwayat), 5 tab filter waktu, urutan prioritas, dan paginasi 12/hal
   - [x] **Monitoring Ujian:** jam server WIT live, kartu hitung mundur **waktu live tiap asesmen** (4 fase), filter **Tahun Ajaran/Semester** & 4 tab prioritas waktu, kolom **Pelanggaran** fokus siswa, penutupan otomatis submission kedaluwarsa, paginasi 15/hal, serta akses lihat jawaban siswa
   - [x] **Koreksi Manual:** penilaian per soal untuk `Esai`/`Portofolio`/`Proyek` + umpan balik guru, skala `0–100`, paginasi antrean 12/hal
-  - [x] **Daftar Nilai & Detail Jawaban Siswa:** rekap nilai per kelas/asesmen (paginasi 15/hal) serta halaman review detail jawaban & kunci per siswa (PG maupun Non-PG)
-  - [ ] Bahan Ajar (`teaching_materials`), Diskusi Materi (`material_discussions`), dan Akses Perencanaan / RPP (`lesson_plans`)
+  - [x] **Daftar Nilai, Detail Jawaban Siswa & Ekspor Excel:** rekap nilai per kelas/asesmen (paginasi 15/hal), review detail jawaban & kunci per siswa (PG maupun Non-PG), serta tombol **Ekspor Excel (`.xlsx`)**
+  - [x] **Bahan Ajar, Diskusi Materi & Akses Perencanaan (RPP):** CRUD materi teks + lampiran privat (`Draft`/`Publish`), pantau daftar **Jejak Baca Siswa**, balas/moderasi diskusi lintas materi, dan unduh RPP sesuai mapel yang diampu
 - **Siswa**
-  - [x] **Dashboard & Daftar Ujian Aktif:** asesmen `Publish` sesuai kelas aktif (`student_classes`) dengan jadwal server WIT (paginasi 10/hal)
+  - [x] **Dashboard & Daftar Ujian Aktif:** statistik nyata (materi dibaca, ujian aktif, rata-rata nilai, diskusi) dan asesmen `Publish` sesuai kelas aktif (`student_classes`) dengan jadwal server WIT (paginasi 10/hal)
   - [x] **Mesin Pengerjaan Ujian High-Concurrency + Pengawas Fokus:** timer sinkron server, `started_at = NOW()` sekali isi, auto-save `fetch` (`INSERT ... ON DUPLICATE KEY UPDATE` + `Session::writeClose()`), **Gerbang Layar Penuh & deteksi keluar fullscreen/pindah tab/pindah aplikasi** (maks 2x peringatan, pelanggaran ke-3 otomatis selesai di server), auto-submit jitter acak 0–60 detik, penilaian PG 100% di server, dan nol `correct_answer` di browser saat ujian
   - [x] **Riwayat Ujian, Lihat Nilai & Detail Pembahasan:** gerbang server ketat (PG tampil setelah `waktu selesai + 5 menit` & `Selesai`; Non-PG tampil setelah `Sudah Dinilai`), paginasi 12/hal
-  - [ ] Materi Pembelajaran (`teaching_materials` + `material_views`) dan Diskusi Saya (`material_discussions`)
+  - [x] **Materi Pembelajaran & Diskusi Kelas:** baca & unduh bahan ajar kelas aktif, pencatatan **Jejak Baca otomatis**, serta forum tanya jawab per materi & feed diskusi kelas (`/siswa/materi`, `/siswa/diskusi`)
 
 ---
 
