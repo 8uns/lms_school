@@ -26,9 +26,10 @@ Dokumen ini merupakan panduan resmi penggunaan fitur-fitur yang **sudah aktif** 
   - Mengandung minimal **1 simbol** (contoh: `@`, `#`, `!`, `_`, `.`).
 - Setelah password baru disimpan, sistem otomatis mengeluarkan sesi lama dan meminta Anda login ulang menggunakan password baru.
 
-### 1.3 Mengganti Tema Gelap / Terang (Dark / Light Mode)
-- Klik tombol **ikon Bulan / Matahari** di pojok kanan atas (tersedia di halaman Login, Navbar Dashboard, dan Header Lembar Ujian).
-- Pilihan tema tersimpan otomatis di browser Anda.
+### 1.3 Mengganti Tema Gelap / Terang, Pencarian & Paginasi
+- Klik tombol **ikon Bulan / Matahari** di pojok kanan atas (tersedia di halaman Login, Navbar Dashboard, dan Header Lembar Ujian). Pilihan tema tersimpan otomatis di browser Anda.
+- Seluruh daftar data besar dibatasi **10–15 baris per halaman** dengan navigasi paginasi di bagian bawah tabel. Gunakan kotak pencarian lalu klik **Cari** untuk mencari ke seluruh data di server.
+- Untuk peran **Admin**, **Guru**, dan **Siswa**, panduan ini juga tersedia langsung di dalam aplikasi melalui menu **Bantuan → Panduan Penggunaan** (`/panduan`) di sidebar maupun dropdown profil kanan atas.
 
 ### 1.4 Keluar (Logout)
 - Klik ikon profil di pojok kanan atas navbar, lalu pilih **Keluar**.
@@ -107,22 +108,26 @@ Seluruh fitur evaluasi dan ujian Guru sudah aktif penuh. Guru hanya dapat meliha
    - **Proteksi Penguncian Otomatis:** Soal yang sudah dipakai pada asesmen berstatus **Publish** atau sudah memiliki jawaban siswa otomatis berstatus **Terkunci** (tidak dapat diubah/dihapus agar nilai siswa tidak rusak). Gunakan tombol **Salin** untuk membuat duplikat soal baru yang bisa diedit bebas.
 
 ### 4.3 Daftar Asesmen & Kelola Butir Soal (`/guru/daftar-asesmen`)
-1. Klik **Buat Asesmen**, pilih **Penugasan (Mapel & Kelas)**, isi **Judul**, **Tipe** (`Awal`, `Formatif`, `Sumatif`), **Kategori** (`Pilihan Ganda`, `Esai`, `Portofolio`, `Proyek`), **Waktu Mulai (WIT)**, dan **Durasi (menit)**.
+1. Klik **Buat Asesmen**, pilih **Penugasan (Mapel & Kelas)** pada semester aktif, isi **Judul**, **Tipe** (`Awal`, `Formatif`, `Sumatif`), **Kategori** (`Pilihan Ganda`, `Esai`, `Portofolio`, `Proyek`), **Waktu Mulai (WIT)**, dan **Durasi (menit)**.
 2. Asesmen baru tersimpan sebagai **Draft** dan otomatis membuka halaman **Kelola Soal Asesmen** (`/guru/daftar-asesmen/soal/{id}`):
    - Centang soal dari Bank Soal yang bertipe sama dengan kategori asesmen (soal duplikat dicegah otomatis).
    - Atur **Bobot Poin** per soal sesuai kebutuhan (default `1.00`). Nilai akhir siswa otomatis dikonversi ke **skala 0–100** dengan rumus `(Total Poin Diperoleh ÷ Total Bobot Poin) × 100`.
 3. Selama masih **Draft**, guru bebas mengedit jadwal/durasi, menambah/menghapus soal, atau menghapus asesmen.
 4. Klik **Publish Asesmen** bila sudah siap (syarat: jadwal mulai terisi, durasi > 0 menit, dan minimal ada 1 soal). Setelah **Publish**, asesmen langsung muncul pada daftar ujian siswa di kelas tersebut.
+5. **Filter & Riwayat Semester:** gunakan dropdown **T.A.** untuk melihat riwayat asesmen semester tahun-tahun sebelumnya, tab waktu (**Semua**, **Sedang Berlangsung**, **Hari Ini**, **Akan Datang**, **Selesai**), filter **Draft/Publish**, pencarian, serta paginasi 12 data/halaman (urutan prioritas: sedang berlangsung & Draft terbaru di halaman 1).
 
 ### 4.4 Monitoring Ujian (`/guru/monitoring-ujian`)
 - **Jam Server Live (WIT):** Ditampilkan berdetak di bagian atas halaman.
+- **Filter Periode & Tab Prioritas Waktu:**
+  - Secara *default* pada semester aktif, halaman menampilkan tab **Prioritas (Berlangsung / Hari Ini)** agar guru langsung fokus pada ujian hari ini. Tersedia pula tab **Sedang Berlangsung**, **Hari Ini**, dan **Semua Semester Ini**.
+  - Gunakan dropdown **T.A.** di kanan atas untuk beralih ke semester/tahun ajaran sebelumnya guna melihat riwayat asesmen dan jawaban siswa tahun-tahun lalu.
 - **Kartu Waktu Live Setiap Asesmen:** Menampilkan status dan hitung mundur waktu berjalan setiap asesmen `Publish` secara langsung dalam 4 fase:
   1. **Belum Dimulai** — hitung mundur menuju jadwal mulai.
   2. **Sedang Berlangsung** — sisa waktu ujian (otomatis merah bila sisa ≤ 5 menit).
   3. **Masa Toleransi (5 Menit)** — jendela toleransi pengiriman otomatis bagi siswa yang waktunya baru habis.
   4. **Waktu Habis** — seluruh pengerjaan ditutup; siswa yang *offline* otomatis ditutup dan dinilai oleh server saat halaman dimuat.
-- **Tabel Peserta:** Menampilkan status pengerjaan (`Belum Dikerjakan`, `Sedang Mengerjakan`, `Selesai`, `Sudah Dinilai`), **Waktu Live**, kolom **Pelanggaran** fokus/layar (`0`, `1/2`, `2/2`, atau `3 (Auto-Selesai)`), waktu mulai & kumpul, nilai sementara/akhir, serta tombol **Lihat Jawaban**.
-- Gunakan dropdown di kanan atas (atau klik **Fokus Kelas Ini** pada kartu) untuk memantau satu asesmen tertentu, dan klik **Muat Ulang** untuk menyegarkan status peserta terbaru.
+- **Tabel Peserta (15 baris/halaman):** Menampilkan status pengerjaan (`Belum Dikerjakan`, `Sedang Mengerjakan`, `Selesai`, `Sudah Dinilai`), **Waktu Live**, kolom **Pelanggaran** fokus/layar (`0`, `1/2`, `2/2`, atau `3 (Auto-Selesai)`), waktu mulai & kumpul, nilai sementara/akhir, serta tombol **Lihat Jawaban**.
+- Gunakan dropdown **Pilih Asesmen** (atau klik **Fokus Kelas Ini** pada kartu) untuk memantau satu asesmen tertentu, dan klik **Muat Ulang** untuk menyegarkan status peserta terbaru.
 
 ### 4.5 Koreksi Manual (`/guru/koreksi-manual`)
 - Khusus untuk asesmen kategori **Esai**, **Portofolio**, dan **Proyek**.

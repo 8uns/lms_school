@@ -32,6 +32,8 @@ $assetPath = static function (string $path): string {
             }
         })();
     </script>
+    <link rel="icon" type="image/png" href="<?= e($assetPath('/assets/images/logo-tutwuri.png')) ?>">
+    <link rel="apple-touch-icon" href="<?= e($assetPath('/assets/images/logo-tutwuri.png')) ?>">
     <link rel="stylesheet" href="<?= e($assetPath('/assets/css/remixicon/remixicon.css')) ?>">
     <link rel="stylesheet" href="<?= e($assetPath('/assets/css/style.css')) ?>?v=<?= $styleVer ?>">
     <script defer src="<?= e($assetPath('/assets/js/alpine.min.js')) ?>?v=<?= $alpineVer ?>"></script>

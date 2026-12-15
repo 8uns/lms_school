@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "updated_at": "15 Desember 2026",
   "timezone_note": "Seluruh jadwal ujian dan pencatatan waktu menggunakan zona waktu WIT (Asia/Jayapura, UTC+9) langsung dari server.",
   "common": {
@@ -40,13 +40,15 @@
       },
       {
         "id": "tema-tampilan",
-        "title": "Mengganti Tema Gelap / Terang (Dark / Light Mode)",
+        "title": "Tema Gelap/Terang, Pencarian & Paginasi",
         "icon": "ri-contrast-2-line",
-        "badge": "Tampilan",
-        "summary": "Sesuaikan tampilan layar agar nyaman dibaca di ruang terang maupun redup.",
+        "badge": "Tampilan & Navigasi",
+        "summary": "Pengaturan mode Dark/Light serta cara menavigasi tabel data yang terpaginasi.",
         "steps": [
-          "Klik tombol ikon Bulan (Dark Mode) atau Matahari (Light Mode) di pojok kanan atas navbar, halaman login, maupun lembar ujian.",
-          "Pilihan tema langsung diterapkan dan tersimpan otomatis pada browser Anda."
+          "Klik tombol ikon Bulan (Dark Mode) atau Matahari (Light Mode) di pojok kanan atas navbar, halaman login, maupun lembar ujian. Pilihan tema tersimpan otomatis di browser Anda.",
+          "Seluruh halaman daftar besar (akun, rombel, bank soal, asesmen, monitoring, nilai, dan riwayat) dibatasi 10-15 baris per halaman agar aplikasi tetap ringan dan cepat.",
+          "Gunakan kotak pencarian lalu klik tombol Cari untuk mencari data di seluruh halaman database, dan gunakan tombol Sebelumnya / nomor halaman / Berikutnya di bagian bawah tabel.",
+          "Halaman Panduan Penggunaan ini dapat diakses kapan saja melalui menu Bantuan → Panduan Penggunaan di sidebar atau dropdown profil kanan atas."
         ],
         "tips": []
       }
@@ -172,34 +174,35 @@
         },
         {
           "id": "guru-daftar-asesmen",
-          "title": "2. Membuat Asesmen, Mengatur Bobot & Publish",
+          "title": "2. Membuat Asesmen, Filter Periode & Publish",
           "icon": "ri-file-list-3-line",
           "badge": "Asesmen",
-          "summary": "Susun jadwal ujian (WIT), pilih butir soal dari bank soal, atur poin, lalu publikasikan ke siswa.",
+          "summary": "Susun jadwal ujian (WIT), kelola soal & bobot, publikasikan, serta telusuri riwayat asesmen per semester.",
           "steps": [
-            "Buka menu Daftar Asesmen (/guru/daftar-asesmen) dan klik Buat Asesmen.",
+            "Buka menu Daftar Asesmen (/guru/daftar-asesmen) dan klik Buat Asesmen (penugasan mengikuti semester aktif).",
             "Pilih Penugasan (Mapel & Kelas), isi Judul, Tipe (Awal/Formatif/Sumatif), Kategori (Pilihan Ganda/Esai/Portofolio/Proyek), Waktu Mulai (WIT), dan Durasi (menit).",
-            "Asesmen baru tersimpan sebagai Draft dan membuka halaman Kelola Soal. Pilih soal dari Bank Soal yang tipenya sesuai kategori asesmen, lalu sesuaikan Bobot Poin tiap soal bila perlu.",
-            "Jika seluruh soal dan jadwal sudah benar, klik Publish Asesmen agar ujian tampil di akun siswa."
+            "Asesmen baru tersimpan sebagai Draft dan membuka halaman Kelola Soal. Pilih soal dari Bank Soal yang tipenya sesuai kategori asesmen, atur Bobot Poin bila perlu, lalu klik Publish Asesmen.",
+            "Gunakan dropdown Tahun Ajaran/Semester (T.A.) untuk melihat riwayat asesmen semester tahun-tahun sebelumnya, serta tab waktu (Semua, Sedang Berlangsung, Hari Ini, Akan Datang, Selesai), filter Draft/Publish, pencarian, dan paginasi 12 data per halaman."
           ],
           "tips": [
-            "Nilai akhir siswa otomatis dikonversi ke skala 0-100 dengan rumus (Total Poin Diperoleh / Total Bobot Poin) x 100.",
-            "Asesmen hanya bisa di-Publish jika waktu mulai terisi, durasi > 0 menit, dan minimal memiliki 1 soal."
+            "Secara default, Daftar Asesmen menampilkan urutan prioritas: asesmen yang Sedang Berlangsung paling atas (ditandai badge Berlangsung), disusul Draft terbaru, lalu jadwal terbaru.",
+            "Nilai akhir siswa otomatis dikonversi ke skala 0-100 dengan rumus (Total Poin Diperoleh / Total Bobot Poin) x 100."
           ]
         },
         {
           "id": "guru-monitoring",
-          "title": "3. Monitoring Ujian & Waktu Live",
+          "title": "3. Monitoring Ujian, Waktu Live & Riwayat Semester",
           "icon": "ri-radar-line",
           "badge": "Real-Time",
-          "summary": "Pantau jam server WIT, sisa waktu tiap asesmen secara live, status peserta, dan jumlah pelanggaran fokus.",
+          "summary": "Pantau jam server WIT, sisa waktu tiap asesmen secara live, status peserta, pelanggaran fokus, dan riwayat semester sebelumnya.",
           "steps": [
-            "Buka menu Monitoring Ujian (/guru/monitoring-ujian). Anda dapat memantau semua asesmen Publish sekaligus atau memilih satu asesmen melalui dropdown filter / tombol Fokus Kelas Ini.",
+            "Buka menu Monitoring Ujian (/guru/monitoring-ujian). Pada semester aktif, halaman otomatis memprioritaskan tab Prioritas (Berlangsung / Hari Ini) agar fokus ke ujian berjalan.",
+            "Gunakan 4 tab waktu (Prioritas, Sedang Berlangsung, Hari Ini, Semua Semester Ini), dropdown Tahun Ajaran/Semester (T.A.) untuk membuka riwayat tahun-tahun sebelumnya, serta dropdown Pilih Asesmen / tombol Fokus Kelas Ini.",
             "Bagian Waktu Live Asesmen menampilkan hitung mundur real-time dalam 4 fase: Belum Dimulai, Sedang Berlangsung, Masa Toleransi (5 menit), dan Waktu Habis.",
-            "Periksa kolom Status (Belum Dikerjakan, Sedang Mengerjakan, Selesai, Sudah Dinilai) dan kolom Pelanggaran (maksimal 2x peringatan; pelanggaran ke-3 otomatis mengakhiri ujian siswa).",
-            "Klik Muat Ulang untuk menyegarkan status peserta terbaru, atau klik Lihat Jawaban pada baris siswa yang sudah mengerjakan."
+            "Tabel peserta dibatasi 15 baris/halaman (dilengkapi pencarian server & filter status), menampilkan kolom Pelanggaran fokus (maks 2x peringatan; ke-3 otomatis selesai) serta tombol Lihat Jawaban."
           ],
           "tips": [
+            "Jika hari ini tidak ada jadwal ujian di tab Prioritas, klik tombol 'Tampilkan Semua Semester Ini' untuk melihat asesmen lain pada semester berjalan.",
             "Siswa yang offline dan melewati waktu selesai + toleransi 5 menit otomatis ditutup dan dinilai oleh server saat Anda membuka halaman Monitoring atau Daftar Nilai."
           ]
         },
