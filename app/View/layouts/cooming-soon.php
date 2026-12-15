@@ -2,6 +2,15 @@
 $school_name = 'SMPN 1 HALBAR';
 $full_school_name = 'SMP Negeri 1 Halmahera Barat';
 $portal_title = 'Asesmen SMPN 1 HALBAR';
+
+$publicDir = dirname(__DIR__, 3) . '/public';
+$styleVer = (int) (@filemtime($publicDir . '/assets/css/style.css') ?: 1);
+$alpineVer = (int) (@filemtime($publicDir . '/assets/js/alpine.min.js') ?: 1);
+
+$assetPath = static function (string $path): string {
+    $resolved = parse_url(base_url($path), PHP_URL_PATH);
+    return is_string($resolved) && $resolved !== '' ? $resolved : $path;
+};
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -11,8 +20,11 @@ $portal_title = 'Asesmen SMPN 1 HALBAR';
     <title>Coming Soon — <?= e($portal_title) ?></title>
     <script>
         (function () {
-            const saved = localStorage.getItem('theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var saved = null;
+            try {
+                saved = localStorage.getItem('theme');
+            } catch (e) {}
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             if (saved === 'dark' || (!saved && prefersDark)) {
                 document.documentElement.classList.add('dark');
             } else {
@@ -20,42 +32,45 @@ $portal_title = 'Asesmen SMPN 1 HALBAR';
             }
         })();
     </script>
-    <link rel="stylesheet" href="<?= e(base_url('/assets/css/remixicon/remixicon.css')) ?>">
-    <link rel="stylesheet" href="<?= e(base_url('/assets/css/style.css')) ?>">
-    <script type="module" src="<?= e(base_url('/assets/js/alpine.min.js')) ?>"></script>
+    <link rel="stylesheet" href="<?= e($assetPath('/assets/css/remixicon/remixicon.css')) ?>">
+    <link rel="stylesheet" href="<?= e($assetPath('/assets/css/style.css')) ?>?v=<?= $styleVer ?>">
+    <script defer src="<?= e($assetPath('/assets/js/alpine.min.js')) ?>?v=<?= $alpineVer ?>"></script>
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
 </head>
 <body class="antialiased selection:bg-blue-600 selection:text-white">
 
-<div 
-    x-data="{ 
+<div
+    x-data="{
         darkMode: document.documentElement.classList.contains('dark'),
         toggleTheme() {
             this.darkMode = !this.darkMode;
             document.documentElement.classList.toggle('dark', this.darkMode);
-            localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
+            try {
+                localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
+            } catch (e) {}
         }
     }"
 >
     <div class="bg-slate-100 dark:bg-slate-900 min-h-screen flex items-center justify-center p-4 transition-colors duration-300 relative">
 
         <!-- Tombol Manual Toggle Theme -->
-        <button 
-            @click="toggleTheme()" 
-            type="button" 
+        <button
+            @click="toggleTheme()"
+            type="button"
             title="Ganti Tema"
             class="absolute top-5 right-5 cursor-pointer bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 p-3 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 transition-all duration-300 active:scale-95 flex items-center gap-2 text-sm font-semibold">
-            <template x-if="!darkMode">
-                <div class="flex items-center gap-2">
-                    <i class="ri-moon-line text-lg"></i>
-                    <span class="hidden sm:inline">Dark Mode</span>
-                </div>
-            </template>
-            <template x-if="darkMode">
-                <div class="flex items-center gap-2">
-                    <i class="ri-sun-line text-lg text-amber-400"></i>
-                    <span class="hidden sm:inline">Light Mode</span>
-                </div>
-            </template>
+            <span x-show="!darkMode" class="flex items-center gap-2">
+                <i class="ri-moon-line text-lg"></i>
+                <span class="hidden sm:inline">Dark Mode</span>
+            </span>
+            <span x-show="darkMode" x-cloak class="flex items-center gap-2">
+                <i class="ri-sun-line text-lg text-amber-400"></i>
+                <span class="hidden sm:inline">Light Mode</span>
+            </span>
         </button>
 
         <!-- Card Coming Soon -->
@@ -71,15 +86,15 @@ $portal_title = 'Asesmen SMPN 1 HALBAR';
             </span>
 
             <h1 class="font-bold text-2xl text-slate-800 dark:text-white transition-colors">
-                Website Asesmen <?= htmlspecialchars($school_name, ENT_QUOTES, 'UTF-8') ?>
+                Website Asesmen <?= e($school_name) ?>
             </h1>
 
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed transition-colors">
-                Halaman asesmen ujian <?= htmlspecialchars($full_school_name, ENT_QUOTES, 'UTF-8') ?> sedang dalam tahap pengembangan. Jadwal rilis belum ditentukan.
+                Halaman asesmen ujian <?= e($full_school_name) ?> sedang dalam tahap pengembangan. Jadwal rilis belum ditentukan.
             </p>
 
             <div class="mt-7 pt-5 border-t border-slate-100 dark:border-slate-700/60 text-xs text-slate-400 dark:text-slate-500">
-                <?= htmlspecialchars($school_name, ENT_QUOTES, 'UTF-8') ?>
+                <?= e($school_name) ?>
             </div>
 
         </div>

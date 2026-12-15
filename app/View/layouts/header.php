@@ -1,3 +1,13 @@
+<?php
+$publicDir = dirname(__DIR__, 3) . '/public';
+$styleVer = (int) (@filemtime($publicDir . '/assets/css/style.css') ?: 1);
+$alpineVer = (int) (@filemtime($publicDir . '/assets/js/alpine.min.js') ?: 1);
+
+$assetPath = static function (string $path): string {
+    $resolved = parse_url(base_url($path), PHP_URL_PATH);
+    return is_string($resolved) && $resolved !== '' ? $resolved : $path;
+};
+?>
 <!DOCTYPE html>
 <html lang="id">
 
@@ -7,8 +17,11 @@
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <script>
         (function () {
-            const saved = localStorage.getItem('theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var saved = null;
+            try {
+                saved = localStorage.getItem('theme');
+            } catch (e) {}
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             if (saved === 'dark' || (!saved && prefersDark)) {
                 document.documentElement.classList.add('dark');
             } else {
@@ -16,9 +29,9 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="<?= e(base_url('/assets/css/remixicon/remixicon.css')) ?>">
-    <link rel="stylesheet" href="<?= e(base_url('/assets/css/style.css')) ?>">
-    <script type="module" src="<?= e(base_url('/assets/js/alpine.min.js')) ?>"></script>
+    <link rel="stylesheet" href="<?= e($assetPath('/assets/css/remixicon/remixicon.css')) ?>">
+    <link rel="stylesheet" href="<?= e($assetPath('/assets/css/style.css')) ?>?v=<?= $styleVer ?>">
+    <script defer src="<?= e($assetPath('/assets/js/alpine.min.js')) ?>?v=<?= $alpineVer ?>"></script>
 
     <style>
         [x-cloak] {
@@ -35,7 +48,9 @@
         toggleTheme() {
             this.darkMode = !this.darkMode;
             document.documentElement.classList.toggle('dark', this.darkMode);
-            localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
+            try {
+                localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
+            } catch (e) {}
         }
     }"
     class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors duration-300">

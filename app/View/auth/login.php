@@ -7,18 +7,14 @@
             type="button" 
             title="Ganti Tema"
             class="absolute top-5 right-5 cursor-pointer bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 p-3 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 transition-all duration-300 active:scale-95 flex items-center gap-2 text-sm font-semibold">
-            <template x-if="!darkMode">
-                <div class="flex items-center gap-2">
-                    <i class="ri-moon-line text-lg"></i>
-                    <span class="hidden sm:inline">Dark Mode</span>
-                </div>
-            </template>
-            <template x-if="darkMode">
-                <div class="flex items-center gap-2">
-                    <i class="ri-sun-line text-lg text-amber-400"></i>
-                    <span class="hidden sm:inline">Light Mode</span>
-                </div>
-            </template>
+            <span x-show="!darkMode" class="flex items-center gap-2">
+                <i class="ri-moon-line text-lg"></i>
+                <span class="hidden sm:inline">Dark Mode</span>
+            </span>
+            <span x-show="darkMode" x-cloak class="flex items-center gap-2">
+                <i class="ri-sun-line text-lg text-amber-400"></i>
+                <span class="hidden sm:inline">Light Mode</span>
+            </span>
         </button>
 
         <!-- Card Login -->
