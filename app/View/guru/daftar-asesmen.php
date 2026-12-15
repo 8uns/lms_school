@@ -3,10 +3,33 @@
 /** @var array $data */
 $assessments = is_array($data['assessments'] ?? null) ? $data['assessments'] : [];
 $assignments = is_array($data['assignments'] ?? null) ? $data['assignments'] : [];
+$academicYears = is_array($data['academic_years'] ?? null) ? $data['academic_years'] : [];
+$activeYearId = (int) ($data['active_year_id'] ?? 0);
+$selectedAyId = (int) ($data['selected_ay_id'] ?? $activeYearId);
+$isActiveSemester = (bool) ($data['is_active_semester'] ?? true);
+$scope = (string) ($data['scope'] ?? 'all');
 $stats = is_array($data['assessment_stats'] ?? null) ? $data['assessment_stats'] : null;
 $totalAsesmen = $stats !== null ? (int) ($stats['total'] ?? 0) : count($assessments);
 $totalPublish = $stats !== null ? (int) ($stats['publish'] ?? 0) : count(array_filter($assessments, static fn ($a) => ($a['status'] ?? '') === 'Publish'));
 $totalDraft = $stats !== null ? (int) ($stats['draft'] ?? 0) : ($totalAsesmen - $totalPublish);
+
+$buildScopeUrl = static function (string $targetScope) use ($selectedAyId, $data): string {
+    $params = [];
+    if ($selectedAyId > 0) {
+        $params['ay'] = (string) $selectedAyId;
+    }
+    if ($targetScope !== 'all') {
+        $params['scope'] = $targetScope;
+    }
+    if (!empty($data['filter_status'])) {
+        $params['status'] = (string) $data['filter_status'];
+    }
+    if (!empty($data['search'])) {
+        $params['q'] = (string) $data['search'];
+    }
+    $url = base_url('/guru/daftar-asesmen');
+    return empty($params) ? $url : $url . '?' . http_build_query($params);
+};
 ?>
 
 <!-- main start -->
@@ -68,15 +91,41 @@ $totalDraft = $stats !== null ? (int) ($stats['draft'] ?? 0) : ($totalAsesmen - 
 
         <!-- HEADER & FILTER -->
         <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs overflow-hidden">
-            <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-700/60 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                <div>
-                    <h3 class="text-base sm:text-lg font-bold text-slate-800 dark:text-white">Daftar Asesmen Semester Aktif</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">
-                        <?= e(($data['activeYear']['year_name'] ?? '-') . ' - ' . ($data['activeYear']['semester'] ?? '')) ?> (Waktu WIT)
-                    </p>
+            <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-700/60 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full xl:w-auto">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800 dark:text-white">
+                            Daftar Asesmen <?= $isActiveSemester ? 'Semester Aktif' : '(Riwayat Semester)' ?>
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Zona waktu server: WIT (UTC+9) · Urutan prioritas berlangsung &amp; draft terbaru
+                        </p>
+                    </div>
+                    <?php if (!empty($academicYears)): ?>
+                        <select onchange="window.location.href = this.value"
+                                aria-label="Pilih Tahun Ajaran dan Semester"
+                                class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            <?php foreach ($academicYears as $ay): ?>
+                                <?php
+                                $ayId = (int) $ay['id'];
+                                $ayUrl = base_url('/guru/daftar-asesmen') . '?' . http_build_query(['ay' => (string) $ayId]);
+                                $ayLabel = ($ay['year_name'] ?? '-') . ' - ' . ($ay['semester'] ?? '-') . ($ayId === $activeYearId ? ' (Aktif)' : ' (Riwayat)');
+                                ?>
+                                <option value="<?= e($ayUrl) ?>" <?= $selectedAyId === $ayId ? 'selected' : '' ?>>
+                                    T.A. <?= e($ayLabel) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php endif; ?>
                 </div>
-                <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
                     <form method="GET" action="<?= e(base_url('/guru/daftar-asesmen')) ?>" class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                        <?php if ($selectedAyId > 0): ?>
+                            <input type="hidden" name="ay" value="<?= $selectedAyId ?>">
+                        <?php endif; ?>
+                        <?php if ($scope !== 'all'): ?>
+                            <input type="hidden" name="scope" value="<?= e($scope) ?>">
+                        <?php endif; ?>
                         <select name="status" onchange="this.form.submit()" class="w-full sm:w-36 px-3 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200">
                             <option value="" <?= ($data['filter_status'] ?? '') === '' ? 'selected' : '' ?>>Semua Status</option>
                             <option value="Draft" <?= ($data['filter_status'] ?? '') === 'Draft' ? 'selected' : '' ?>>Draft</option>
@@ -95,6 +144,39 @@ $totalDraft = $stats !== null ? (int) ($stats['draft'] ?? 0) : ($totalAsesmen - 
                         <span>Buat Asesmen</span>
                     </button>
                 </div>
+            </div>
+
+            <!-- Bar Tab Filter Rentang Waktu -->
+            <div class="px-5 sm:px-6 pt-4 pb-1 flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex flex-wrap items-center gap-1.5">
+                    <?php
+                    $scopeTabs = [
+                        'all' => ['label' => 'Semua', 'icon' => 'ri-list-unordered', 'count' => (int) ($stats['total'] ?? 0)],
+                        'ongoing' => ['label' => 'Sedang Berlangsung', 'icon' => 'ri-live-line', 'count' => (int) ($stats['ongoing'] ?? 0)],
+                        'today' => ['label' => 'Hari Ini', 'icon' => 'ri-calendar-check-line', 'count' => (int) ($stats['today'] ?? 0)],
+                        'upcoming' => ['label' => 'Akan Datang', 'icon' => 'ri-calendar-schedule-line', 'count' => (int) ($stats['upcoming'] ?? 0)],
+                        'past' => ['label' => 'Selesai', 'icon' => 'ri-checkbox-multiple-line', 'count' => (int) ($stats['past'] ?? 0)],
+                    ];
+                    ?>
+                    <?php foreach ($scopeTabs as $sKey => $sTab): ?>
+                        <?php $isAct = ($scope === $sKey); ?>
+                        <a href="<?= e($buildScopeUrl($sKey)) ?>"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors border <?= $isAct
+                               ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                               : 'bg-slate-50 dark:bg-slate-700/40 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700' ?>">
+                            <i class="<?= e($sTab['icon']) ?>"></i>
+                            <span><?= e($sTab['label']) ?></span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] <?= $isAct ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-slate-600 text-slate-600 dark:text-slate-200' ?>">
+                                <?= $sTab['count'] ?>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+                <?php if (!$isActiveSemester): ?>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                        <i class="ri-history-line"></i> Riwayat Semester Sebelumnya
+                    </span>
+                <?php endif; ?>
             </div>
 
             <div class="p-5 sm:p-6 space-y-4">
@@ -116,6 +198,12 @@ $totalDraft = $stats !== null ? (int) ($stats['draft'] ?? 0) : ($totalAsesmen - 
                                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold <?= $isDraft ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400' ?>">
                                             <?= e($a['status']) ?>
                                         </span>
+                                        <?php if (!empty($a['is_ongoing'])): ?>
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-current animate-ping"></span>
+                                                Berlangsung
+                                            </span>
+                                        <?php endif; ?>
                                         <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-blue-50 dark:bg-sky-950/40 text-blue-600 dark:text-sky-400">
                                             <?= e($a['category']) ?>
                                         </span>

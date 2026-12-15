@@ -59,6 +59,18 @@ class GuruAssessmentController extends Controller
     public function index(): void
     {
         $teacherId = (int) Session::get('user_id', 0);
+        $academicYears = $this->academicYearsModel->getAcademicYears();
+        $activeYearId = $this->academicYearsModel->getActiveId();
+
+        $rawAy = $this->request->get('ay', 0);
+        $selectedAyId = (is_numeric($rawAy) && (int) $rawAy > 0) ? (int) $rawAy : $activeYearId;
+        $isActiveSemester = ($selectedAyId === $activeYearId && $activeYearId > 0);
+
+        $scope = strtolower(trim((string) ($this->request->get('scope', 'all'))));
+        if (!in_array($scope, ['all', 'ongoing', 'today', 'upcoming', 'past'], true)) {
+            $scope = 'all';
+        }
+
         $search = trim((string) ($this->request->get('q', '')));
         $filterStatus = trim((string) ($this->request->get('status', '')));
         if (!in_array($filterStatus, ['', 'Draft', 'Publish'], true)) {
@@ -66,22 +78,43 @@ class GuruAssessmentController extends Controller
         }
 
         $page = PaginationHelper::resolvePage($this->request->get('page', 1));
-        $totalFiltered = $this->assessmentsModel->countByTeacherFiltered($teacherId, $search, $filterStatus);
-        $pagination = PaginationHelper::build($totalFiltered, $page, 12, '/guru/daftar-asesmen', [
+        $totalFiltered = $this->assessmentsModel->countByTeacherFiltered(
+            $teacherId,
+            $search,
+            $filterStatus,
+            $selectedAyId,
+            $scope
+        );
+        $queryPersist = [
             'q' => $search,
             'status' => $filterStatus,
-        ]);
+            'scope' => $scope !== 'all' ? $scope : '',
+        ];
+        if ($selectedAyId > 0 && !$isActiveSemester) {
+            $queryPersist['ay'] = (string) $selectedAyId;
+        } elseif ($selectedAyId > 0 && $this->request->get('ay') !== null) {
+            $queryPersist['ay'] = (string) $selectedAyId;
+        }
+        $pagination = PaginationHelper::build($totalFiltered, $page, 12, '/guru/daftar-asesmen', $queryPersist);
 
         $data = $this->baseData('Daftar Asesmen');
+        $data['academic_years'] = $academicYears;
+        $data['active_year_id'] = $activeYearId;
+        $data['selected_ay_id'] = $selectedAyId;
+        $data['is_active_semester'] = $isActiveSemester;
+        $data['scope'] = $scope;
         $data['assessments'] = $this->assessmentsModel->getByTeacherPaginated(
             $teacherId,
             $pagination['per_page'],
             $pagination['offset'],
             $search,
-            $filterStatus
+            $filterStatus,
+            $selectedAyId,
+            $scope
         );
-        $data['assessment_stats'] = $this->assessmentsModel->getStatsByTeacher($teacherId);
-        $data['assignments'] = $this->assessmentsModel->getTeacherAssignmentsForTeacher($teacherId);
+        $data['assessment_stats'] = $this->assessmentsModel->getStatsByTeacher($teacherId, $selectedAyId);
+        // Modal Buat Asesmen selalu menawarkan penugasan pada semester aktif
+        $data['assignments'] = $this->assessmentsModel->getTeacherAssignmentsForTeacher($teacherId, $activeYearId);
         $data['search'] = $search;
         $data['filter_status'] = $filterStatus;
         $data['pagination'] = $pagination;

@@ -124,14 +124,38 @@ class AssessmentsModel
     }
 
     /**
-     * Ringkasan total asesmen (Draft & Publish) milik guru pada semester aktif.
+     * Klausa filter rentang waktu daftar asesmen (berbasis waktu server WIT).
+     */
+    private function buildAssessmentScopeClause(string $scope): string
+    {
+        $tol = self::EXAM_TOLERANCE_MINUTES;
+        $endTolExpr = "DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE)";
+
+        return match ($scope) {
+            'ongoing' => " AND a.status = 'Publish' AND a.start_time IS NOT NULL AND NOW() >= a.start_time AND NOW() <= {$endTolExpr}",
+            'today' => ' AND a.start_time IS NOT NULL AND DATE(a.start_time) = CURDATE()',
+            'upcoming' => ' AND a.start_time IS NOT NULL AND a.start_time > NOW()',
+            'past' => " AND a.start_time IS NOT NULL AND NOW() > {$endTolExpr}",
+            default => '',
+        };
+    }
+
+    /**
+     * Ringkasan total asesmen & hitungan per tab waktu milik guru pada semester terpilih (1 query agregasi).
      *
-     * @return array{total: int, publish: int, draft: int}
+     * @return array{total: int, publish: int, draft: int, ongoing: int, today: int, upcoming: int, past: int}
      */
     public function getStatsByTeacher(int $teacherId, int $academicYearId = 0): array
     {
+        $tol = self::EXAM_TOLERANCE_MINUTES;
+        $endTolExpr = "DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE)";
+
         $sql = "SELECT COUNT(*) AS total,
-                       SUM(CASE WHEN a.status = 'Publish' THEN 1 ELSE 0 END) AS pub_cnt
+                       SUM(CASE WHEN a.status = 'Publish' THEN 1 ELSE 0 END) AS pub_cnt,
+                       SUM(CASE WHEN a.status = 'Publish' AND a.start_time IS NOT NULL AND NOW() >= a.start_time AND NOW() <= {$endTolExpr} THEN 1 ELSE 0 END) AS ongoing_cnt,
+                       SUM(CASE WHEN a.start_time IS NOT NULL AND DATE(a.start_time) = CURDATE() THEN 1 ELSE 0 END) AS today_cnt,
+                       SUM(CASE WHEN a.start_time IS NOT NULL AND a.start_time > NOW() THEN 1 ELSE 0 END) AS upcoming_cnt,
+                       SUM(CASE WHEN a.start_time IS NOT NULL AND NOW() > {$endTolExpr} THEN 1 ELSE 0 END) AS past_cnt
                 FROM assessments a
                 JOIN teacher_assignments ta ON a.teacher_assignment_id = ta.id
                 JOIN subjects s ON ta.subject_id = s.id AND s.is_deleted = 0
@@ -150,14 +174,23 @@ class AssessmentsModel
         $row = $stmt->fetch() ?: [];
         $total = (int) ($row['total'] ?? 0);
         $pub = (int) ($row['pub_cnt'] ?? 0);
-        return ['total' => $total, 'publish' => $pub, 'draft' => max(0, $total - $pub)];
+        return [
+            'total' => $total,
+            'publish' => $pub,
+            'draft' => max(0, $total - $pub),
+            'ongoing' => (int) ($row['ongoing_cnt'] ?? 0),
+            'today' => (int) ($row['today_cnt'] ?? 0),
+            'upcoming' => (int) ($row['upcoming_cnt'] ?? 0),
+            'past' => (int) ($row['past_cnt'] ?? 0),
+        ];
     }
 
     public function countByTeacherFiltered(
         int $teacherId,
         string $search = '',
         string $status = '',
-        int $academicYearId = 0
+        int $academicYearId = 0,
+        string $scope = 'all'
     ): int {
         $sql = "SELECT COUNT(*)
                 FROM assessments a
@@ -173,6 +206,7 @@ class AssessmentsModel
         } else {
             $sql .= ' AND ay.is_active = 1';
         }
+        $sql .= $this->buildAssessmentScopeClause($scope);
         if (in_array($status, ['Draft', 'Publish'], true)) {
             $sql .= ' AND a.status = ?';
             $params[] = $status;
@@ -195,16 +229,20 @@ class AssessmentsModel
         int $offset = 0,
         string $search = '',
         string $status = '',
-        int $academicYearId = 0
+        int $academicYearId = 0,
+        string $scope = 'all'
     ): array {
         $limit = max(1, min(50, $limit));
         $offset = max(0, $offset);
         $tol = self::EXAM_TOLERANCE_MINUTES;
+        $endTolExpr = "DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE)";
 
         $sql = "SELECT a.id, a.teacher_assignment_id, a.title, a.assessment_type, a.category,
                        a.start_time, a.duration_minutes, a.status,
                        DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE) AS end_time,
-                       DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE) AS tolerance_end_time,
+                       {$endTolExpr} AS tolerance_end_time,
+                       (a.status = 'Publish' AND a.start_time IS NOT NULL AND NOW() >= a.start_time AND NOW() <= {$endTolExpr}) AS is_ongoing,
+                       (a.start_time IS NOT NULL AND NOW() > {$endTolExpr}) AS is_past,
                        ta.subject_id, ta.classroom_id, ta.academic_year_id,
                        s.subject_name, c.class_name, ay.year_name, ay.semester,
                        (SELECT COUNT(*) FROM assessment_items ai WHERE ai.assessment_id = a.id) AS item_count,
@@ -224,6 +262,7 @@ class AssessmentsModel
         } else {
             $sql .= ' AND ay.is_active = 1';
         }
+        $sql .= $this->buildAssessmentScopeClause($scope);
         if (in_array($status, ['Draft', 'Publish'], true)) {
             $sql .= ' AND a.status = ?';
             $strParams[] = $status;
@@ -235,7 +274,11 @@ class AssessmentsModel
             array_push($strParams, $like, $like, $like);
         }
 
-        $sql .= ' ORDER BY a.id DESC LIMIT ? OFFSET ?';
+        // Prioritas urutan: sedang berlangsung paling atas, lalu Draft/akan datang, lalu terbaru
+        $sql .= " ORDER BY (a.status = 'Publish' AND a.start_time IS NOT NULL AND NOW() >= a.start_time AND NOW() <= {$endTolExpr}) DESC,
+                           (a.status = 'Draft') DESC,
+                           a.start_time DESC, a.id DESC
+                  LIMIT ? OFFSET ?";
         $stmt = $this->db->prepare($sql);
         $idx = 1;
         foreach ($intParams as $v) {
