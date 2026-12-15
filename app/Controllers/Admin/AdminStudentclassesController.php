@@ -10,6 +10,7 @@ use App\Models\AcademicyearsModel;
 use App\Models\AccessLogModel;
 use App\Models\ClassroomModel;
 use App\Models\StudentclassesModel;
+use App\Services\PaginationHelper;
 use App\Services\StudentclassesService;
 use Config\Sidebar;
 
@@ -60,6 +61,14 @@ class AdminStudentclassesController extends Controller
 
         $resolvedAyId = $this->studentclassesService->getAcademicyearId($academic_year_id);
         $role = (string) Session::get('role', '');
+        $search = trim((string) ($this->request->get('q', '')));
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $basePath = "/admin/rombel-siswa/class/{$classroomId}/ay/{$resolvedAyId}";
+        $totalInClassAll = $this->studentclassesModel->countStudentInClassroomFiltered($classroomId, $resolvedAyId, '');
+        $totalFiltered = $search === ''
+            ? $totalInClassAll
+            : $this->studentclassesModel->countStudentInClassroomFiltered($classroomId, $resolvedAyId, $search);
+        $pagination = PaginationHelper::build($totalFiltered, $page, 15, $basePath, ['q' => $search]);
 
         $data['page'] = 'Rombel Siswa';
         $data['classrooms'] = $classroom;
@@ -69,8 +78,17 @@ class AdminStudentclassesController extends Controller
         $data['sidebar'] = Sidebar::get()[$role] ?? [];
         $data['academic_year_id'] = $resolvedAyId;
         $data['academic_years'] = $this->academicYearsModel->getAcademicYears();
-        $data['studentInClass'] = $this->studentclassesModel->getStudentInClassroom($classroomId, $resolvedAyId);
+        $data['studentInClass'] = $this->studentclassesModel->getStudentInClassroomPaginated(
+            $classroomId,
+            $resolvedAyId,
+            $pagination['per_page'],
+            $pagination['offset'],
+            $search
+        );
+        $data['total_in_class'] = $totalInClassAll;
         $data['students'] = $this->studentclassesModel->getStudentDontHaveClassroom($resolvedAyId);
+        $data['search'] = $search;
+        $data['pagination'] = $pagination;
 
         $this->renderDashboard('admin/rombel-siswa-kelas', $data);
     }

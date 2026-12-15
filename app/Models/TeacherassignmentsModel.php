@@ -112,6 +112,95 @@ class TeacherassignmentsModel
         return $this->getTeacherAssignments();
     }
 
+    /**
+     * Ringkasan statistik penugasan pada satu semester (1 query agregasi).
+     *
+     * @return array{total: int, teachers: int, subjects: int}
+     */
+    public function getStatsByAcademicYear(int $academicYearId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS total,
+                    COUNT(DISTINCT ta.teacher_id) AS teachers,
+                    COUNT(DISTINCT ta.subject_id) AS subjects
+             FROM teacher_assignments ta
+             JOIN users u ON ta.teacher_id = u.id AND u.is_deleted = 0 AND u.role = 'Guru'
+             JOIN subjects s ON ta.subject_id = s.id AND s.is_deleted = 0
+             JOIN classrooms c ON ta.classroom_id = c.id AND c.is_deleted = 0
+             JOIN academic_years ay ON ta.academic_year_id = ay.id AND ay.is_deleted = 0
+             WHERE ay.id = ?"
+        );
+        $stmt->execute([$academicYearId]);
+        $row = $stmt->fetch() ?: [];
+        return [
+            'total' => (int) ($row['total'] ?? 0),
+            'teachers' => (int) ($row['teachers'] ?? 0),
+            'subjects' => (int) ($row['subjects'] ?? 0),
+        ];
+    }
+
+    public function countByAcademicYearFiltered(int $academicYearId, string $search = ''): int
+    {
+        $sql = "SELECT COUNT(*)
+                FROM teacher_assignments ta
+                JOIN users u ON ta.teacher_id = u.id AND u.is_deleted = 0 AND u.role = 'Guru'
+                JOIN subjects s ON ta.subject_id = s.id AND s.is_deleted = 0
+                JOIN classrooms c ON ta.classroom_id = c.id AND c.is_deleted = 0
+                JOIN academic_years ay ON ta.academic_year_id = ay.id AND ay.is_deleted = 0
+                WHERE ay.id = ?";
+        $params = [$academicYearId];
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (u.full_name LIKE ? OR s.subject_name LIKE ? OR c.class_name LIKE ?)';
+            array_push($params, $like, $like, $like);
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getPaginatedByAcademicYear(int $academicYearId, int $limit = 15, int $offset = 0, string $search = ''): array
+    {
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, $offset);
+        $sql = "SELECT
+                    ta.id AS assignment_id,
+                    ta.teacher_id,
+                    ta.subject_id,
+                    ta.classroom_id,
+                    ta.academic_year_id,
+                    u.full_name AS teacher_name,
+                    s.subject_name,
+                    c.class_name,
+                    CONCAT(ay.year_name, ' (', ay.semester, ')') AS period_name,
+                    ay.is_active AS is_current_period
+                 FROM teacher_assignments ta
+                 JOIN users u ON ta.teacher_id = u.id AND u.is_deleted = 0 AND u.role = 'Guru'
+                 JOIN subjects s ON ta.subject_id = s.id AND s.is_deleted = 0
+                 JOIN classrooms c ON ta.classroom_id = c.id AND c.is_deleted = 0
+                 JOIN academic_years ay ON ta.academic_year_id = ay.id AND ay.is_deleted = 0
+                 WHERE ay.id = ?";
+        $params = [$academicYearId];
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (u.full_name LIKE ? OR s.subject_name LIKE ? OR c.class_name LIKE ?)';
+            array_push($params, $like, $like, $like);
+        }
+        $sql .= ' ORDER BY u.full_name ASC, c.class_name ASC LIMIT ? OFFSET ?';
+        $stmt = $this->db->prepare($sql);
+        $idx = 1;
+        $stmt->bindValue($idx++, $academicYearId, \PDO::PARAM_INT);
+        for ($i = 1; $i < count($params); $i++) {
+            $stmt->bindValue($idx++, $params[$i], \PDO::PARAM_STR);
+        }
+        $stmt->bindValue($idx++, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function getById(int $id): array|false
     {
         $stmt = $this->db->prepare('SELECT * FROM teacher_assignments WHERE id = ? LIMIT 1');

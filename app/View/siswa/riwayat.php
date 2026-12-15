@@ -39,7 +39,7 @@ $ayLabel = $activeYear !== null
                     </div>
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Daftar Pengerjaan</p>
-                        <h6 class="text-sm font-bold text-slate-800 dark:text-white"><?= count($history) ?> asesmen tercatat</h6>
+                        <h6 class="text-sm font-bold text-slate-800 dark:text-white"><?= (int) ($total_history ?? count($history)) ?> asesmen tercatat</h6>
                     </div>
                 </div>
             </div>
@@ -118,6 +118,7 @@ $ayLabel = $activeYear !== null
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php \App\Core\View::render('layouts/pagination', ['pagination' => $pagination ?? null]); ?>
                 <?php endif; ?>
             </div>
         </div>

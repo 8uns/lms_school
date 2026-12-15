@@ -10,6 +10,7 @@ use App\Models\AcademicyearsModel;
 use App\Models\AccessLogModel;
 use App\Models\SubjectModel;
 use App\Models\UserModel;
+use App\Services\PaginationHelper;
 use Config\Sidebar;
 
 class SuperAdminDashboardController extends Controller
@@ -61,15 +62,45 @@ class SuperAdminDashboardController extends Controller
 
     public function userAdmin(): void
     {
+        $search = trim((string) ($this->request->get('q', '')));
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $total = $this->userModel->countByRolesFiltered(['SuperAdmin', 'Admin'], $search);
+        $pagination = PaginationHelper::build($total, $page, 15, '/administrator/user/admin', ['q' => $search]);
+
         $data = $this->baseViewData('Akun Admin');
-        $data['user'] = $this->userModel->getUserAdmin();
+        $data['user'] = $this->userModel->getPaginatedByRoles(
+            ['SuperAdmin', 'Admin'],
+            $pagination['per_page'],
+            $pagination['offset'],
+            $search,
+            'id_desc'
+        );
+        $data['search'] = $search;
+        $data['pagination'] = $pagination;
         $this->renderDashboard('superadmin/user-admin', $data);
     }
 
     public function logs(): void
     {
+        $search = trim((string) ($this->request->get('q', '')));
+        $level = strtolower(trim((string) ($this->request->get('level', ''))));
+        if (!in_array($level, ['', 'info', 'warning', 'danger'], true)) {
+            $level = '';
+        }
+
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $total = $this->accessLogModel->countFiltered($search, $level);
+        $pagination = PaginationHelper::build($total, $page, 15, '/administrator/logs', [
+            'q' => $search,
+            'level' => $level,
+        ]);
+
         $data = $this->baseViewData('Monitoring Log System');
-        $data['logs'] = $this->accessLogModel->getLatest(200);
+        $data['logs'] = $this->accessLogModel->getPaginated($pagination['per_page'], $pagination['offset'], $search, $level);
+        $data['log_stats'] = $this->accessLogModel->getLevelStats();
+        $data['search'] = $search;
+        $data['filter_level'] = $level;
+        $data['pagination'] = $pagination;
         $this->renderDashboard('superadmin/logs', $data);
     }
 

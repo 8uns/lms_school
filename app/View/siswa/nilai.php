@@ -92,6 +92,7 @@ $fmtScore = static fn (?float $v): string => $v !== null ? number_format($v, 2, 
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php \App\Core\View::render('layouts/pagination', ['pagination' => $pagination ?? null]); ?>
                 <?php endif; ?>
             </div>
         </div>

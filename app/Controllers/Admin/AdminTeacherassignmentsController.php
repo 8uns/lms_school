@@ -12,6 +12,7 @@ use App\Models\ClassroomModel;
 use App\Models\SubjectModel;
 use App\Models\TeacherassignmentsModel;
 use App\Models\UserModel;
+use App\Services\PaginationHelper;
 use Config\Sidebar;
 
 class AdminTeacherassignmentsController extends Controller
@@ -41,18 +42,32 @@ class AdminTeacherassignmentsController extends Controller
             $resolvedAyId = $this->academicYearsModel->getActiveId();
         }
 
+        $search = trim((string) ($this->request->get('q', '')));
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $basePath = $resolvedAyId > 0 ? '/admin/penugasan-guru/' . $resolvedAyId : '/admin/penugasan-guru';
+        $totalFiltered = $this->teacherassignmentsModel->countByAcademicYearFiltered($resolvedAyId, $search);
+        $pagination = PaginationHelper::build($totalFiltered, $page, 15, $basePath, ['q' => $search]);
+
         $role = (string) Session::get('role', '');
         $data['page'] = 'Penugasan Guru';
         $data['subpage'] = false;
         $data['full_name'] = (string) Session::get('full_name', '');
         $data['role'] = $role;
         $data['sidebar'] = Sidebar::get()[$role] ?? [];
-        $data['teacher_assignments'] = $this->teacherassignmentsModel->getTeacherAssignmentsByAcademicyear($resolvedAyId);
+        $data['teacher_assignments'] = $this->teacherassignmentsModel->getPaginatedByAcademicYear(
+            $resolvedAyId,
+            $pagination['per_page'],
+            $pagination['offset'],
+            $search
+        );
+        $data['assignment_stats'] = $this->teacherassignmentsModel->getStatsByAcademicYear($resolvedAyId);
         $data['classrooms'] = $this->classroomModel->getClass();
         $data['academic_years'] = $this->academicYearsModel->getAcademicYears();
         $data['subject'] = $this->subjectModel->getSubjects();
         $data['guru'] = $this->userModel->getGuru();
         $data['academic_year_id'] = $resolvedAyId;
+        $data['search'] = $search;
+        $data['pagination'] = $pagination;
 
         $this->renderDashboard('admin/penugasan-guru', $data);
     }

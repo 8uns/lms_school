@@ -3,9 +3,10 @@
 /** @var array $data */
 $assessments = is_array($data['assessments'] ?? null) ? $data['assessments'] : [];
 $assignments = is_array($data['assignments'] ?? null) ? $data['assignments'] : [];
-$totalAsesmen = count($assessments);
-$totalPublish = count(array_filter($assessments, static fn ($a) => ($a['status'] ?? '') === 'Publish'));
-$totalDraft = $totalAsesmen - $totalPublish;
+$stats = is_array($data['assessment_stats'] ?? null) ? $data['assessment_stats'] : null;
+$totalAsesmen = $stats !== null ? (int) ($stats['total'] ?? 0) : count($assessments);
+$totalPublish = $stats !== null ? (int) ($stats['publish'] ?? 0) : count(array_filter($assessments, static fn ($a) => ($a['status'] ?? '') === 'Publish'));
+$totalDraft = $stats !== null ? (int) ($stats['draft'] ?? 0) : ($totalAsesmen - $totalPublish);
 ?>
 
 <!-- main start -->
@@ -75,15 +76,20 @@ $totalDraft = $totalAsesmen - $totalPublish;
                     </p>
                 </div>
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                    <select x-model="filterStatus" class="w-full sm:w-36 px-3 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200">
-                        <option value="">Semua Status</option>
-                        <option value="Draft">Draft</option>
-                        <option value="Publish">Publish</option>
-                    </select>
-                    <div class="relative w-full sm:w-56">
-                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                        <input type="text" x-model="search" placeholder="Cari asesmen..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                    </div>
+                    <form method="GET" action="<?= e(base_url('/guru/daftar-asesmen')) ?>" class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                        <select name="status" onchange="this.form.submit()" class="w-full sm:w-36 px-3 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                            <option value="" <?= ($data['filter_status'] ?? '') === '' ? 'selected' : '' ?>>Semua Status</option>
+                            <option value="Draft" <?= ($data['filter_status'] ?? '') === 'Draft' ? 'selected' : '' ?>>Draft</option>
+                            <option value="Publish" <?= ($data['filter_status'] ?? '') === 'Publish' ? 'selected' : '' ?>>Publish</option>
+                        </select>
+                        <div class="relative w-full sm:w-52">
+                            <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" name="q" value="<?= e($data['search'] ?? '') ?>" placeholder="Cari asesmen..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                        </div>
+                        <button type="submit" class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold cursor-pointer shrink-0">
+                            Cari
+                        </button>
+                    </form>
                     <button type="button" @click="modaladd = true" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-900 via-blue-700 to-sky-500 hover:from-blue-950 hover:via-blue-800 hover:to-sky-600 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer shrink-0">
                         <i class="ri-add-line text-base"></i>
                         <span>Buat Asesmen</span>
@@ -102,11 +108,8 @@ $totalDraft = $totalAsesmen - $totalPublish;
                     <?php foreach ($assessments as $a): ?>
                         <?php
                         $isDraft = ($a['status'] ?? 'Draft') === 'Draft';
-                        $searchStr = mb_strtolower(($a['title'] ?? '') . ' ' . ($a['subject_name'] ?? '') . ' ' . ($a['class_name'] ?? '') . ' ' . ($a['category'] ?? ''), 'UTF-8');
                         ?>
-                        <div
-                            x-show="(search === '' || <?= js_attr($searchStr) ?>.includes(search.toLowerCase())) && (filterStatus === '' || <?= js_attr((string) $a['status']) ?> === filterStatus)"
-                            class="bg-slate-50/60 dark:bg-slate-700/30 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-5 transition-all hover:border-blue-300 dark:hover:border-sky-700">
+                        <div class="bg-slate-50/60 dark:bg-slate-700/30 rounded-2xl border border-slate-200/70 dark:border-slate-700 p-5 transition-all hover:border-blue-300 dark:hover:border-sky-700">
                             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                                 <div class="space-y-1.5 min-w-0">
                                     <div class="flex items-center gap-2 flex-wrap">
@@ -158,6 +161,7 @@ $totalDraft = $totalAsesmen - $totalPublish;
                             </div>
                         </div>
                     <?php endforeach; ?>
+                    <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
                 <?php endif; ?>
             </div>
         </div>

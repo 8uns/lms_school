@@ -10,21 +10,24 @@ $toleranceMinutes = (int) ($data['tolerance_minutes'] ?? 5);
 $violationMap = is_array($data['violation_map'] ?? null) ? $data['violation_map'] : [];
 $maxWarnings = (int) ($data['max_warnings'] ?? 2);
 
-$countWorking = 0;
-$countDone = 0;
-$countGraded = 0;
-$countNotStarted = 0;
+$mStats = is_array($data['monitoring_stats'] ?? null) ? $data['monitoring_stats'] : null;
+$countWorking = $mStats !== null ? (int) ($mStats['working'] ?? 0) : 0;
+$countDone = $mStats !== null ? (int) ($mStats['done'] ?? 0) : 0;
+$countGraded = $mStats !== null ? (int) ($mStats['graded'] ?? 0) : 0;
+$countNotStarted = $mStats !== null ? (int) ($mStats['not_started'] ?? 0) : 0;
 
-foreach ($rows as $r) {
-    $st = (string) ($r['submission_status'] ?? 'Belum Dikerjakan');
-    if ($st === 'Sedang Mengerjakan') {
-        $countWorking++;
-    } elseif ($st === 'Selesai') {
-        $countDone++;
-    } elseif ($st === 'Sudah Dinilai') {
-        $countGraded++;
-    } else {
-        $countNotStarted++;
+if ($mStats === null) {
+    foreach ($rows as $r) {
+        $st = (string) ($r['submission_status'] ?? 'Belum Dikerjakan');
+        if ($st === 'Sedang Mengerjakan') {
+            $countWorking++;
+        } elseif ($st === 'Selesai') {
+            $countDone++;
+        } elseif ($st === 'Sudah Dinilai') {
+            $countGraded++;
+        } else {
+            $countNotStarted++;
+        }
     }
 }
 
@@ -195,21 +198,26 @@ $monitoringTimePayload = [
 
         <!-- Tabel Peserta -->
         <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs overflow-hidden">
-            <div class="p-5 border-b border-slate-100 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <form method="GET" action="<?= e(base_url($selectedId > 0 ? '/guru/monitoring-ujian/' . $selectedId : '/guru/monitoring-ujian')) ?>" class="p-5 border-b border-slate-100 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="relative flex-1 max-w-md">
                     <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input type="text" x-model="search" placeholder="Cari nama siswa, NISN, atau kelas..."
+                    <input type="text" name="q" value="<?= e($data['search'] ?? '') ?>" placeholder="Cari nama siswa, NISN, atau kelas..."
                            class="w-full pl-10 pr-4 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
-                <select x-model="filterStatus"
-                        class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option value="">Semua Status</option>
-                    <option value="Sedang Mengerjakan">Sedang Mengerjakan</option>
-                    <option value="Selesai">Selesai</option>
-                    <option value="Sudah Dinilai">Sudah Dinilai</option>
-                    <option value="Belum Dikerjakan">Belum Dikerjakan</option>
-                </select>
-            </div>
+                <div class="flex items-center gap-2">
+                    <select name="status" onchange="this.form.submit()"
+                            class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="" <?= ($data['filter_status'] ?? '') === '' ? 'selected' : '' ?>>Semua Status</option>
+                        <option value="Sedang Mengerjakan" <?= ($data['filter_status'] ?? '') === 'Sedang Mengerjakan' ? 'selected' : '' ?>>Sedang Mengerjakan</option>
+                        <option value="Selesai" <?= ($data['filter_status'] ?? '') === 'Selesai' ? 'selected' : '' ?>>Selesai</option>
+                        <option value="Sudah Dinilai" <?= ($data['filter_status'] ?? '') === 'Sudah Dinilai' ? 'selected' : '' ?>>Sudah Dinilai</option>
+                        <option value="Belum Dikerjakan" <?= ($data['filter_status'] ?? '') === 'Belum Dikerjakan' ? 'selected' : '' ?>>Belum Dikerjakan</option>
+                    </select>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold cursor-pointer">
+                        Cari
+                    </button>
+                </div>
+            </form>
 
             <?php if (empty($rows)): ?>
                 <div class="p-12 text-center">
@@ -250,8 +258,7 @@ $monitoringTimePayload = [
                                     default => 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
                                 };
                                 ?>
-                                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors"
-                                    x-show="(search === '' || <?= js_attr($searchKey) ?>.includes(search.toLowerCase())) && (filterStatus === '' || filterStatus === <?= js_attr($st) ?>)">
+                                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors">
                                     <td class="py-3.5 px-4">
                                         <p class="font-bold text-slate-800 dark:text-white"><?= e($row['student_name'] ?? '-') ?></p>
                                         <p class="text-xs text-slate-400"><?= e($row['nisn'] ?? '-') ?> · <?= e($row['class_name'] ?? '-') ?></p>
@@ -317,6 +324,9 @@ $monitoringTimePayload = [
                             <?php endforeach; ?>
                         </tbody>
                     </table>
+                </div>
+                <div class="px-5 pb-5">
+                    <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
                 </div>
             <?php endif; ?>
         </div>

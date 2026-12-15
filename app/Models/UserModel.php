@@ -75,6 +75,78 @@ class UserModel
         return $stmt->fetchAll();
     }
 
+    /**
+     * Menghitung jumlah user aktif berdasarkan daftar role terizinkan + pencarian opsional.
+     *
+     * @param string[] $roles
+     */
+    public function countByRolesFiltered(array $roles, string $search = ''): int
+    {
+        $validRoles = array_values(array_intersect($roles, self::ALLOWED_ROLES));
+        if (empty($validRoles)) {
+            return 0;
+        }
+        $placeholders = implode(',', array_fill(0, count($validRoles), '?'));
+        $sql = "SELECT COUNT(*) FROM users WHERE is_deleted = 0 AND role IN ({$placeholders})";
+        $params = $validRoles;
+
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (full_name LIKE ? OR username LIKE ?)';
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Mengambil user aktif terpaginasi berdasarkan daftar role + pencarian opsional.
+     *
+     * @param string[] $roles
+     */
+    public function getPaginatedByRoles(
+        array $roles,
+        int $limit = 15,
+        int $offset = 0,
+        string $search = '',
+        string $order = 'name_asc'
+    ): array {
+        $validRoles = array_values(array_intersect($roles, self::ALLOWED_ROLES));
+        if (empty($validRoles)) {
+            return [];
+        }
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, $offset);
+        $orderSql = $order === 'id_desc' ? 'id DESC' : 'full_name ASC, id ASC';
+
+        $placeholders = implode(',', array_fill(0, count($validRoles), '?'));
+        $sql = 'SELECT ' . self::SAFE_COLUMNS . " FROM users WHERE is_deleted = 0 AND role IN ({$placeholders})";
+        $params = $validRoles;
+
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (full_name LIKE ? OR username LIKE ?)';
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        $sql .= " ORDER BY {$orderSql} LIMIT ? OFFSET ?";
+        $stmt = $this->db->prepare($sql);
+        $idx = 1;
+        foreach ($params as $p) {
+            $stmt->bindValue($idx++, $p, \PDO::PARAM_STR);
+        }
+        $stmt->bindValue($idx++, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function countUsersByRole(string $role): int
     {
         if (!in_array($role, self::ALLOWED_ROLES, true)) {

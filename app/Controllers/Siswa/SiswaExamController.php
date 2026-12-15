@@ -9,6 +9,7 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Models\AcademicyearsModel;
 use App\Services\ExamService;
+use App\Services\PaginationHelper;
 use Config\Sidebar;
 
 class SiswaExamController extends Controller
@@ -43,7 +44,13 @@ class SiswaExamController extends Controller
         $studentId = (int) Session::get('user_id', 0);
         $activeYearId = is_array($data['activeYear']) ? (int) $data['activeYear']['id'] : 0;
 
-        $data['assessments'] = $this->examService->getAvailableAssessmentsForStudent($studentId, $activeYearId);
+        $allAssessments = $this->examService->getAvailableAssessmentsForStudent($studentId, $activeYearId);
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $pagination = PaginationHelper::build(count($allAssessments), $page, 10, '/siswa/assessment');
+
+        $data['assessments'] = array_slice($allAssessments, $pagination['offset'], $pagination['per_page']);
+        $data['total_assessments'] = count($allAssessments);
+        $data['pagination'] = $pagination;
 
         $this->renderDashboard('siswa/assessment', $data);
     }
@@ -179,7 +186,13 @@ class SiswaExamController extends Controller
         $data = $this->baseViewData('Riwayat Ujian');
         $studentId = (int) Session::get('user_id', 0);
 
-        $data['history'] = $this->examService->getStudentHistoryWithVisibility($studentId);
+        $allHistory = $this->examService->getStudentHistoryWithVisibility($studentId);
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $pagination = PaginationHelper::build(count($allHistory), $page, 12, '/siswa/riwayat');
+
+        $data['history'] = array_slice($allHistory, $pagination['offset'], $pagination['per_page']);
+        $data['total_history'] = count($allHistory);
+        $data['pagination'] = $pagination;
 
         $this->renderDashboard('siswa/riwayat', $data);
     }
@@ -190,7 +203,7 @@ class SiswaExamController extends Controller
         $studentId = (int) Session::get('user_id', 0);
 
         $history = $this->examService->getStudentHistoryWithVisibility($studentId);
-        $grades = array_values(array_filter(
+        $allGrades = array_values(array_filter(
             $history,
             static fn (array $row): bool => !empty($row['can_view_result'])
         ));
@@ -198,7 +211,7 @@ class SiswaExamController extends Controller
         $pgScores = [];
         $nonPgScores = [];
         $allScores = [];
-        foreach ($grades as $g) {
+        foreach ($allGrades as $g) {
             if ($g['total_score'] === null) {
                 continue;
             }
@@ -211,7 +224,11 @@ class SiswaExamController extends Controller
             }
         }
 
-        $data['grades'] = $grades;
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $pagination = PaginationHelper::build(count($allGrades), $page, 12, '/siswa/nilai');
+
+        $data['grades'] = array_slice($allGrades, $pagination['offset'], $pagination['per_page']);
+        $data['pagination'] = $pagination;
         $data['pgAvg'] = !empty($pgScores) ? round(array_sum($pgScores) / count($pgScores), 2) : null;
         $data['pgCount'] = count($pgScores);
         $data['nonPgAvg'] = !empty($nonPgScores) ? round(array_sum($nonPgScores) / count($nonPgScores), 2) : null;

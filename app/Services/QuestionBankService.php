@@ -48,6 +48,51 @@ class QuestionBankService
         );
     }
 
+    public function getStatsForSubjectClass(int $subjectId, int $classroomId, int $academicYearId, int $teacherId): array
+    {
+        return $this->questionBankModel->getStatsForSubjectClass($subjectId, $classroomId, $academicYearId, $teacherId);
+    }
+
+    public function countQuestionsFiltered(
+        int $subjectId,
+        int $classroomId,
+        int $academicYearId,
+        int $teacherId,
+        string $search = '',
+        string $type = ''
+    ): int {
+        return $this->questionBankModel->countQuestionsFiltered(
+            $subjectId,
+            $classroomId,
+            $academicYearId,
+            $teacherId,
+            $search,
+            $type
+        );
+    }
+
+    public function getQuestionsPaginated(
+        int $subjectId,
+        int $classroomId,
+        int $academicYearId,
+        int $teacherId,
+        int $limit = 12,
+        int $offset = 0,
+        string $search = '',
+        string $type = ''
+    ): array {
+        return $this->questionBankModel->getQuestionsPaginated(
+            $subjectId,
+            $classroomId,
+            $academicYearId,
+            $teacherId,
+            $limit,
+            $offset,
+            $search,
+            $type
+        );
+    }
+
     /**
      * Validasi bersama untuk isi soal & opsi Pilihan Ganda.
      *

@@ -152,6 +152,139 @@ class QuestionBankModel
         return $stmt->fetchAll();
     }
 
+    /**
+     * Ringkasan total soal (PG & Non-PG) serta label mapel/kelas untuk header Bank Soal.
+     *
+     * @return array{total: int, pg: int, non_pg: int, subject_name: string, class_name: string}
+     */
+    public function getStatsForSubjectClass(int $subjectId, int $classroomId, int $academicYearId, int $teacherId): array
+    {
+        $metaStmt = $this->db->prepare(
+            'SELECT s.subject_name, c.class_name
+             FROM subjects s
+             JOIN classrooms c ON c.id = ?
+             WHERE s.id = ?
+             LIMIT 1'
+        );
+        $metaStmt->execute([$classroomId, $subjectId]);
+        $meta = $metaStmt->fetch() ?: [];
+
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS total,
+                    SUM(CASE WHEN question_type = 'Pilihan Ganda' THEN 1 ELSE 0 END) AS pg_cnt
+             FROM question_bank
+             WHERE subject_id = ? AND classroom_id = ? AND academic_year_id = ? AND teacher_id = ? AND is_deleted = 0"
+        );
+        $stmt->execute([$subjectId, $classroomId, $academicYearId, $teacherId]);
+        $row = $stmt->fetch() ?: [];
+        $total = (int) ($row['total'] ?? 0);
+        $pg = (int) ($row['pg_cnt'] ?? 0);
+
+        return [
+            'total' => $total,
+            'pg' => $pg,
+            'non_pg' => max(0, $total - $pg),
+            'subject_name' => (string) ($meta['subject_name'] ?? ''),
+            'class_name' => (string) ($meta['class_name'] ?? ''),
+        ];
+    }
+
+    public function countQuestionsFiltered(
+        int $subjectId,
+        int $classroomId,
+        int $academicYearId,
+        int $teacherId,
+        string $search = '',
+        string $type = ''
+    ): int {
+        $sql = 'SELECT COUNT(*)
+                FROM question_bank qb
+                WHERE qb.subject_id = ? AND qb.classroom_id = ? AND qb.academic_year_id = ?
+                  AND qb.teacher_id = ? AND qb.is_deleted = 0';
+        $params = [$subjectId, $classroomId, $academicYearId, $teacherId];
+
+        $type = trim($type);
+        if (in_array($type, ['Pilihan Ganda', 'Esai', 'Portofolio', 'Proyek'], true)) {
+            $sql .= ' AND qb.question_type = ?';
+            $params[] = $type;
+        }
+        $search = trim($search);
+        if ($search !== '') {
+            $sql .= ' AND qb.question_text LIKE ?';
+            $params[] = '%' . $search . '%';
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getQuestionsPaginated(
+        int $subjectId,
+        int $classroomId,
+        int $academicYearId,
+        int $teacherId,
+        int $limit = 12,
+        int $offset = 0,
+        string $search = '',
+        string $type = ''
+    ): array {
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, $offset);
+
+        $sql = "SELECT qb.id, qb.question_text, qb.question_type,
+                       qo.option_a, qo.option_b, qo.option_c, qo.option_d, qo.option_e,
+                       qo.correct_answer,
+                       s.subject_name, c.class_name, ay.year_name, ay.semester,
+                       (
+                           EXISTS(
+                               SELECT 1 FROM assessment_items ai
+                               JOIN assessments a ON a.id = ai.assessment_id
+                               WHERE ai.question_id = qb.id AND a.status = 'Publish'
+                           )
+                           OR EXISTS(
+                               SELECT 1 FROM student_answers sa WHERE sa.question_id = qb.id
+                           )
+                       ) AS is_locked
+                FROM question_bank qb
+                LEFT JOIN question_options qo ON qo.question_id = qb.id
+                JOIN subjects s ON s.id = qb.subject_id AND s.is_deleted = 0
+                JOIN classrooms c ON c.id = qb.classroom_id AND c.is_deleted = 0
+                JOIN academic_years ay ON ay.id = qb.academic_year_id AND ay.is_deleted = 0
+                WHERE qb.subject_id = ?
+                  AND qb.classroom_id = ?
+                  AND qb.academic_year_id = ?
+                  AND qb.teacher_id = ?
+                  AND qb.is_deleted = 0";
+
+        $extra = [];
+        $type = trim($type);
+        if (in_array($type, ['Pilihan Ganda', 'Esai', 'Portofolio', 'Proyek'], true)) {
+            $sql .= ' AND qb.question_type = ?';
+            $extra[] = $type;
+        }
+        $search = trim($search);
+        if ($search !== '') {
+            $sql .= ' AND qb.question_text LIKE ?';
+            $extra[] = '%' . $search . '%';
+        }
+
+        $sql .= ' ORDER BY qb.id DESC LIMIT ? OFFSET ?';
+        $stmt = $this->db->prepare($sql);
+        $idx = 1;
+        $stmt->bindValue($idx++, $subjectId, \PDO::PARAM_INT);
+        $stmt->bindValue($idx++, $classroomId, \PDO::PARAM_INT);
+        $stmt->bindValue($idx++, $academicYearId, \PDO::PARAM_INT);
+        $stmt->bindValue($idx++, $teacherId, \PDO::PARAM_INT);
+        foreach ($extra as $p) {
+            $stmt->bindValue($idx++, $p, \PDO::PARAM_STR);
+        }
+        $stmt->bindValue($idx++, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function getByIdForTeacher(int $questionId, int $teacherId): array|false
     {
         $stmt = $this->db->prepare(

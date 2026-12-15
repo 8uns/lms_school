@@ -79,7 +79,7 @@ $studentScores = is_array($data['student_scores'] ?? null) ? $data['student_scor
                                     };
                                     ?>
                                     <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/20">
-                                        <td class="py-3.5 px-4 text-slate-400 font-semibold"><?= $idx + 1 ?></td>
+                                        <td class="py-3.5 px-4 text-slate-400 font-semibold"><?= ((int) ($data['pagination']['offset'] ?? 0)) + $idx + 1 ?></td>
                                         <td class="py-3.5 px-4 font-mono text-xs text-slate-500 dark:text-slate-400"><?= e($s['nisn'] ?? '-') ?></td>
                                         <td class="py-3.5 px-4 font-bold text-slate-800 dark:text-white"><?= e($s['student_name'] ?? '-') ?></td>
                                         <td class="py-3.5 px-4">
@@ -116,6 +116,9 @@ $studentScores = is_array($data['student_scores'] ?? null) ? $data['student_scor
                             </tbody>
                         </table>
                     </div>
+                    <div class="px-5 pb-5">
+                        <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
+                    </div>
                 <?php endif; ?>
             </div>
         <?php else: ?>
@@ -123,7 +126,7 @@ $studentScores = is_array($data['student_scores'] ?? null) ? $data['student_scor
             <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs overflow-hidden">
                 <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-700/70">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Semester Aktif</p>
-                    <h6 class="text-sm font-bold text-slate-800 dark:text-white"><?= count($summaries) ?> asesmen dipublikasikan</h6>
+                    <h6 class="text-sm font-bold text-slate-800 dark:text-white"><?= (int) ($data['pagination']['total'] ?? count($summaries)) ?> asesmen dipublikasikan</h6>
                 </div>
 
                 <?php if (empty($summaries)): ?>
@@ -179,6 +182,9 @@ $studentScores = is_array($data['student_scores'] ?? null) ? $data['student_scor
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
+                    </div>
+                    <div class="px-5 pb-5">
+                        <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
                     </div>
                 <?php endif; ?>
             </div>

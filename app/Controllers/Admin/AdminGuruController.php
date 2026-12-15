@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Core\Session;
 use App\Models\AccessLogModel;
 use App\Models\UserModel;
+use App\Services\PaginationHelper;
 use Config\Sidebar;
 
 class AdminGuruController extends Controller
@@ -25,12 +26,20 @@ class AdminGuruController extends Controller
     public function index(): void
     {
         $role = (string) Session::get('role', '');
+        $search = trim((string) ($this->request->get('q', '')));
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $totalFiltered = $this->userModel->countByRolesFiltered(['Guru'], $search);
+        $pagination = PaginationHelper::build($totalFiltered, $page, 15, '/admin/guru', ['q' => $search]);
+
         $data['page'] = 'Akun Guru';
         $data['subpage'] = false;
         $data['full_name'] = (string) Session::get('full_name', '');
         $data['role'] = $role;
         $data['sidebar'] = Sidebar::get()[$role] ?? [];
-        $data['user'] = $this->userModel->getGuru();
+        $data['user'] = $this->userModel->getPaginatedByRoles(['Guru'], $pagination['per_page'], $pagination['offset'], $search);
+        $data['total_teachers'] = $this->userModel->countUsersByRole('Guru');
+        $data['search'] = $search;
+        $data['pagination'] = $pagination;
         $this->renderDashboard('admin/guru', $data);
     }
 

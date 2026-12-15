@@ -6,11 +6,14 @@
 
 <?php
 $rawLogs = $data['logs'] ?? [];
+$logStats = is_array($data['log_stats'] ?? null) ? $data['log_stats'] : ['info' => 0, 'warning' => 0, 'danger' => 0];
 $normalizedLogs = [];
 foreach ($rawLogs as $row) {
     $actionText = (string) ($row['action'] ?? '-');
     $derivedLevel = 'info';
-    if (stripos($actionText, 'gagal') !== false || stripos($actionText, 'hapus') !== false) {
+    if (str_starts_with($actionText, 'EXAM_FORCE_SUBMIT:') || stripos($actionText, 'error') !== false) {
+        $derivedLevel = 'danger';
+    } elseif (stripos($actionText, 'gagal') !== false || stripos($actionText, 'hapus') !== false || str_starts_with($actionText, 'EXAM_VIOLATION:')) {
         $derivedLevel = 'warning';
     }
     $userLabel = trim((string) ($row['full_name'] ?? ''));
@@ -49,7 +52,7 @@ foreach ($rawLogs as $row) {
                     <div>
                         <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Aktivitas Normal</span>
                         <h4 class="text-2xl font-bold text-gray-800 dark:text-white mt-1">
-                            <?= count(array_filter($normalizedLogs, fn($l) => strtolower($l['level']) === 'info')); ?>
+                            <?= (int) ($logStats['info'] ?? 0) ?>
                         </h4>
                     </div>
                     <div class="w-12 h-12 bg-blue-50 dark:bg-sky-950/50 text-blue-600 dark:text-sky-400 rounded-2xl flex items-center justify-center shrink-0">
@@ -61,7 +64,7 @@ foreach ($rawLogs as $row) {
                     <div>
                         <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Peringatan</span>
                         <h4 class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
-                            <?= count(array_filter($normalizedLogs, fn($l) => strtolower($l['level']) === 'warning')); ?>
+                            <?= (int) ($logStats['warning'] ?? 0) ?>
                         </h4>
                     </div>
                     <div class="w-12 h-12 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 rounded-2xl flex items-center justify-center shrink-0">
@@ -73,7 +76,7 @@ foreach ($rawLogs as $row) {
                     <div>
                         <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Error / Bahaya</span>
                         <h4 class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
-                            <?= count(array_filter($normalizedLogs, fn($l) => in_array(strtolower($l['level']), ['danger', 'error'], true))); ?>
+                            <?= (int) ($logStats['danger'] ?? 0) ?>
                         </h4>
                     </div>
                     <div class="w-12 h-12 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center shrink-0">
@@ -98,31 +101,34 @@ foreach ($rawLogs as $row) {
                             </div>
                         </div>
 
-                        <!-- Action Controls: Filter, Search & Clear Log -->
-                        <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                            <!-- Filter Level Dropdown -->
-                            <div class="relative w-full sm:w-40">
-                                <select 
-                                    x-model="filterLevel" 
+                        <!-- Action Controls: Filter & Search Server-Side -->
+                        <form method="GET" action="<?= e(base_url('/administrator/logs')) ?>" class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+                            <div class="relative w-full sm:w-44">
+                                <select
+                                    name="level"
+                                    onchange="this.form.submit()"
                                     class="w-full bg-gray-50 dark:bg-slate-700/40 border border-gray-200 dark:border-slate-700 rounded-2xl py-2 px-4 text-sm text-gray-700 dark:text-slate-200 font-normal focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer">
-                                    <option value="">Semua Level</option>
-                                    <option value="info">Info</option>
-                                    <option value="warning">Warning</option>
-                                    <option value="danger">Danger/Error</option>
+                                    <option value="" <?= ($data['filter_level'] ?? '') === '' ? 'selected' : '' ?>>Semua Level</option>
+                                    <option value="info" <?= ($data['filter_level'] ?? '') === 'info' ? 'selected' : '' ?>>Info</option>
+                                    <option value="warning" <?= ($data['filter_level'] ?? '') === 'warning' ? 'selected' : '' ?>>Warning</option>
+                                    <option value="danger" <?= ($data['filter_level'] ?? '') === 'danger' ? 'selected' : '' ?>>Danger/Error</option>
                                 </select>
                             </div>
 
-                            <!-- Input Search -->
                             <div class="relative w-full sm:w-64">
                                 <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-base"></i>
-                                <input 
-                                    type="text" 
-                                    x-model="search" 
-                                    placeholder="Cari user / aktivitas / IP..." 
+                                <input
+                                    type="text"
+                                    name="q"
+                                    value="<?= e($data['search'] ?? '') ?>"
+                                    placeholder="Cari user / aktivitas / IP..."
                                     class="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-slate-700/40 border border-gray-200 dark:border-slate-700 rounded-2xl text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal text-gray-700 dark:text-slate-200"
                                 />
                             </div>
-                        </div>
+                            <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition-colors">
+                                Cari
+                            </button>
+                        </form>
                     </div>
 
                     <!-- Table Section -->
@@ -141,24 +147,17 @@ foreach ($rawLogs as $row) {
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 dark:divide-slate-700/60 text-sm">
-                                    <?php $no = 1; ?>
+                                    <?php $no = ((int) ($data['pagination']['offset'] ?? 0)) + 1; ?>
                                     <?php if (!empty($normalizedLogs)): ?>
                                         <?php foreach ($normalizedLogs as $log): ?>
-                                            <?php 
-                                                $levelLower = strtolower($log['level']); 
+                                            <?php
+                                                $levelLower = strtolower($log['level']);
                                                 $badgeClass = 'bg-gray-100 dark:bg-slate-700/60 text-gray-700 dark:text-slate-200';
                                                 if ($levelLower === 'info') $badgeClass = 'bg-blue-50 dark:bg-sky-950/50 text-blue-600 dark:text-sky-300 border border-blue-100 dark:border-sky-800/60';
                                                 elseif ($levelLower === 'warning') $badgeClass = 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-300 border border-amber-100 dark:border-amber-800/60';
                                                 elseif (in_array($levelLower, ['danger', 'error'], true)) $badgeClass = 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 border border-rose-100 dark:border-rose-800/60';
                                             ?>
-                                            <tr 
-                                                class="h-16 hover:bg-gray-50/80 dark:hover:bg-slate-700/30 transition-colors"
-                                                x-show="(search === '' || 
-                                                        <?= js_attr(mb_strtolower($log['user'], 'UTF-8')) ?>.includes(search.toLowerCase()) || 
-                                                        <?= js_attr(mb_strtolower($log['action'], 'UTF-8')) ?>.includes(search.toLowerCase()) ||
-                                                        <?= js_attr(mb_strtolower($log['ip_address'], 'UTF-8')) ?>.includes(search.toLowerCase())) &&
-                                                        (filterLevel === '' || <?= js_attr($levelLower) ?> === filterLevel)"
-                                            >
+                                            <tr class="h-16 hover:bg-gray-50/80 dark:hover:bg-slate-700/30 transition-colors">
                                                 <td class="px-4 py-2 font-medium text-gray-400"><?= $no++; ?></td>
                                                 <td class="px-6 py-2 text-left font-medium text-gray-500 dark:text-slate-400 whitespace-nowrap">
                                                     <?= e($log['timestamp']); ?>
@@ -206,6 +205,7 @@ foreach ($rawLogs as $row) {
                                 </tbody>
                             </table>
                         </div>
+                        <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
                     </div>
 
                 </div>

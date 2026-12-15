@@ -16,6 +16,7 @@ use App\Models\QuestionBankModel;
 use App\Models\StudentAnswerModel;
 use App\Services\AssessmentService;
 use App\Services\ExamService;
+use App\Services\PaginationHelper;
 use Config\Sidebar;
 
 class GuruAssessmentController extends Controller
@@ -58,9 +59,32 @@ class GuruAssessmentController extends Controller
     public function index(): void
     {
         $teacherId = (int) Session::get('user_id', 0);
+        $search = trim((string) ($this->request->get('q', '')));
+        $filterStatus = trim((string) ($this->request->get('status', '')));
+        if (!in_array($filterStatus, ['', 'Draft', 'Publish'], true)) {
+            $filterStatus = '';
+        }
+
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $totalFiltered = $this->assessmentsModel->countByTeacherFiltered($teacherId, $search, $filterStatus);
+        $pagination = PaginationHelper::build($totalFiltered, $page, 12, '/guru/daftar-asesmen', [
+            'q' => $search,
+            'status' => $filterStatus,
+        ]);
+
         $data = $this->baseData('Daftar Asesmen');
-        $data['assessments'] = $this->assessmentsModel->getByTeacher($teacherId);
+        $data['assessments'] = $this->assessmentsModel->getByTeacherPaginated(
+            $teacherId,
+            $pagination['per_page'],
+            $pagination['offset'],
+            $search,
+            $filterStatus
+        );
+        $data['assessment_stats'] = $this->assessmentsModel->getStatsByTeacher($teacherId);
         $data['assignments'] = $this->assessmentsModel->getTeacherAssignmentsForTeacher($teacherId);
+        $data['search'] = $search;
+        $data['filter_status'] = $filterStatus;
+        $data['pagination'] = $pagination;
 
         $this->renderDashboard('guru/daftar-asesmen', $data);
     }
@@ -239,11 +263,36 @@ class GuruAssessmentController extends Controller
             : $this->assessmentsModel->getServerUnixNow();
         $data['tolerance_minutes'] = AssessmentsModel::EXAM_TOLERANCE_MINUTES;
         $data['selected_assessment_id'] = $selectedId;
-        $monitoringRows = $this->submissionModel->getMonitoringList($teacherId, $selectedId);
+        $search = trim((string) ($this->request->get('q', '')));
+        $filterStatus = trim((string) ($this->request->get('status', '')));
+        if (!in_array($filterStatus, ['', 'Sedang Mengerjakan', 'Selesai', 'Sudah Dinilai', 'Belum Dikerjakan'], true)) {
+            $filterStatus = '';
+        }
+
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $basePath = $selectedId > 0 ? '/guru/monitoring-ujian/' . $selectedId : '/guru/monitoring-ujian';
+        $totalFiltered = $this->submissionModel->countMonitoringFiltered($teacherId, $selectedId, $search, $filterStatus);
+        $pagination = PaginationHelper::build($totalFiltered, $page, 15, $basePath, [
+            'q' => $search,
+            'status' => $filterStatus,
+        ]);
+
+        $monitoringRows = $this->submissionModel->getMonitoringListPaginated(
+            $teacherId,
+            $selectedId,
+            $pagination['per_page'],
+            $pagination['offset'],
+            $search,
+            $filterStatus
+        );
         $studentIds = array_map(static fn ($r) => (int) ($r['student_id'] ?? 0), $monitoringRows);
         $data['monitoring_rows'] = $monitoringRows;
+        $data['monitoring_stats'] = $this->submissionModel->getMonitoringStats($teacherId, $selectedId);
         $data['violation_map'] = $this->accessLogModel->getExamViolationMapForStudents($studentIds);
         $data['max_warnings'] = ExamService::MAX_VIOLATION_WARNINGS;
+        $data['search'] = $search;
+        $data['filter_status'] = $filterStatus;
+        $data['pagination'] = $pagination;
 
         $this->renderDashboard('guru/monitoring-ujian', $data);
     }
@@ -253,8 +302,17 @@ class GuruAssessmentController extends Controller
         $teacherId = (int) Session::get('user_id', 0);
         $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId);
 
-        $queue = $this->submissionModel->getManualGradingQueue($teacherId);
         $selectedId = (int) $submissionId;
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $totalQueue = $this->submissionModel->countManualGradingQueue($teacherId);
+        $basePath = $selectedId > 0 ? '/guru/koreksi-manual/' . $selectedId : '/guru/koreksi-manual';
+        $pagination = PaginationHelper::build($totalQueue, $page, 12, $basePath);
+
+        $queue = $this->submissionModel->getManualGradingQueuePaginated(
+            $teacherId,
+            $pagination['per_page'],
+            $pagination['offset']
+        );
         $selectedSubmission = null;
         $answers = [];
 
@@ -282,6 +340,8 @@ class GuruAssessmentController extends Controller
 
         $data = $this->baseData('Koreksi Manual');
         $data['queue'] = $queue;
+        $data['total_queue'] = $totalQueue;
+        $data['pagination'] = $pagination;
         $data['selected_submission'] = $selectedSubmission;
         $data['answers'] = $answers;
 
@@ -319,15 +379,34 @@ class GuruAssessmentController extends Controller
 
         $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId, $selectedId);
 
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
         $data = $this->baseData('Daftar Nilai');
-        $data['grade_summaries'] = $this->submissionModel->getGradeSummaryByTeacher($teacherId);
         $data['selected_assessment_id'] = $selectedId;
-        $data['selected_assessment'] = $selectedId > 0
-            ? $this->assessmentsModel->getByIdForTeacher($selectedId, $teacherId)
-            : null;
-        $data['student_scores'] = $selectedId > 0
-            ? $this->submissionModel->getStudentScoresForAssessment($selectedId, $teacherId)
-            : [];
+
+        if ($selectedId > 0) {
+            $totalStudents = $this->submissionModel->countStudentScoresForAssessment($selectedId, $teacherId);
+            $pagination = PaginationHelper::build($totalStudents, $page, 15, '/guru/daftar-nilai/' . $selectedId);
+            $data['grade_summaries'] = [];
+            $data['selected_assessment'] = $this->assessmentsModel->getByIdForTeacher($selectedId, $teacherId);
+            $data['student_scores'] = $this->submissionModel->getStudentScoresPaginated(
+                $selectedId,
+                $teacherId,
+                $pagination['per_page'],
+                $pagination['offset']
+            );
+            $data['pagination'] = $pagination;
+        } else {
+            $totalSummaries = $this->submissionModel->countGradeSummaryByTeacher($teacherId);
+            $pagination = PaginationHelper::build($totalSummaries, $page, 15, '/guru/daftar-nilai');
+            $data['grade_summaries'] = $this->submissionModel->getGradeSummaryPaginated(
+                $teacherId,
+                $pagination['per_page'],
+                $pagination['offset']
+            );
+            $data['selected_assessment'] = null;
+            $data['student_scores'] = [];
+            $data['pagination'] = $pagination;
+        }
 
         $this->renderDashboard('guru/daftar-nilai', $data);
     }

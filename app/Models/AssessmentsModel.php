@@ -121,6 +121,133 @@ class AssessmentsModel
         return $stmt->fetchAll();
     }
 
+    /**
+     * Ringkasan total asesmen (Draft & Publish) milik guru pada semester aktif.
+     *
+     * @return array{total: int, publish: int, draft: int}
+     */
+    public function getStatsByTeacher(int $teacherId, int $academicYearId = 0): array
+    {
+        $sql = "SELECT COUNT(*) AS total,
+                       SUM(CASE WHEN a.status = 'Publish' THEN 1 ELSE 0 END) AS pub_cnt
+                FROM assessments a
+                JOIN teacher_assignments ta ON a.teacher_assignment_id = ta.id
+                JOIN subjects s ON ta.subject_id = s.id AND s.is_deleted = 0
+                JOIN classrooms c ON ta.classroom_id = c.id AND c.is_deleted = 0
+                JOIN academic_years ay ON ta.academic_year_id = ay.id AND ay.is_deleted = 0
+                WHERE ta.teacher_id = ?";
+        $params = [$teacherId];
+        if ($academicYearId > 0) {
+            $sql .= ' AND ay.id = ?';
+            $params[] = $academicYearId;
+        } else {
+            $sql .= ' AND ay.is_active = 1';
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $row = $stmt->fetch() ?: [];
+        $total = (int) ($row['total'] ?? 0);
+        $pub = (int) ($row['pub_cnt'] ?? 0);
+        return ['total' => $total, 'publish' => $pub, 'draft' => max(0, $total - $pub)];
+    }
+
+    public function countByTeacherFiltered(
+        int $teacherId,
+        string $search = '',
+        string $status = '',
+        int $academicYearId = 0
+    ): int {
+        $sql = "SELECT COUNT(*)
+                FROM assessments a
+                JOIN teacher_assignments ta ON a.teacher_assignment_id = ta.id
+                JOIN subjects s ON ta.subject_id = s.id AND s.is_deleted = 0
+                JOIN classrooms c ON ta.classroom_id = c.id AND c.is_deleted = 0
+                JOIN academic_years ay ON ta.academic_year_id = ay.id AND ay.is_deleted = 0
+                WHERE ta.teacher_id = ?";
+        $params = [$teacherId];
+        if ($academicYearId > 0) {
+            $sql .= ' AND ay.id = ?';
+            $params[] = $academicYearId;
+        } else {
+            $sql .= ' AND ay.is_active = 1';
+        }
+        if (in_array($status, ['Draft', 'Publish'], true)) {
+            $sql .= ' AND a.status = ?';
+            $params[] = $status;
+        }
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (a.title LIKE ? OR s.subject_name LIKE ? OR c.class_name LIKE ?)';
+            array_push($params, $like, $like, $like);
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getByTeacherPaginated(
+        int $teacherId,
+        int $limit = 12,
+        int $offset = 0,
+        string $search = '',
+        string $status = '',
+        int $academicYearId = 0
+    ): array {
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, $offset);
+        $tol = self::EXAM_TOLERANCE_MINUTES;
+
+        $sql = "SELECT a.id, a.teacher_assignment_id, a.title, a.assessment_type, a.category,
+                       a.start_time, a.duration_minutes, a.status,
+                       DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE) AS end_time,
+                       DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE) AS tolerance_end_time,
+                       ta.subject_id, ta.classroom_id, ta.academic_year_id,
+                       s.subject_name, c.class_name, ay.year_name, ay.semester,
+                       (SELECT COUNT(*) FROM assessment_items ai WHERE ai.assessment_id = a.id) AS item_count,
+                       (SELECT COUNT(*) FROM assessment_submissions sub WHERE sub.assessment_id = a.id) AS submission_count
+                FROM assessments a
+                JOIN teacher_assignments ta ON a.teacher_assignment_id = ta.id
+                JOIN subjects s ON ta.subject_id = s.id AND s.is_deleted = 0
+                JOIN classrooms c ON ta.classroom_id = c.id AND c.is_deleted = 0
+                JOIN academic_years ay ON ta.academic_year_id = ay.id AND ay.is_deleted = 0
+                WHERE ta.teacher_id = ?";
+        $intParams = [$teacherId];
+        $strParams = [];
+
+        if ($academicYearId > 0) {
+            $sql .= ' AND ay.id = ?';
+            $intParams[] = $academicYearId;
+        } else {
+            $sql .= ' AND ay.is_active = 1';
+        }
+        if (in_array($status, ['Draft', 'Publish'], true)) {
+            $sql .= ' AND a.status = ?';
+            $strParams[] = $status;
+        }
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (a.title LIKE ? OR s.subject_name LIKE ? OR c.class_name LIKE ?)';
+            array_push($strParams, $like, $like, $like);
+        }
+
+        $sql .= ' ORDER BY a.id DESC LIMIT ? OFFSET ?';
+        $stmt = $this->db->prepare($sql);
+        $idx = 1;
+        foreach ($intParams as $v) {
+            $stmt->bindValue($idx++, $v, \PDO::PARAM_INT);
+        }
+        foreach ($strParams as $v) {
+            $stmt->bindValue($idx++, $v, \PDO::PARAM_STR);
+        }
+        $stmt->bindValue($idx++, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function getByIdForTeacher(int $assessmentId, int $teacherId): array|false
     {
         $tol = self::EXAM_TOLERANCE_MINUTES;

@@ -4,7 +4,7 @@
     */
 
     // Kalkulasi sederhana untuk ringkasan Dashboard khusus kelas
-    $totalStudentsInClass = !empty($data['studentInClass']) ? count($data['studentInClass']) : 0;
+    $totalStudentsInClass = (int) ($data['total_in_class'] ?? (!empty($data['studentInClass']) ? count($data['studentInClass']) : 0));
     $availableStudents = !empty($data['students']) ? count($data['students']) : 0;
 ?>
 
@@ -102,15 +102,21 @@
 
                 <!-- ACTION CONTROLS: INPUT SEARCH & TOMBOL TAMBAH -->
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                    <div class="relative w-full sm:w-64">
-                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
-                        <input 
-                            type="text" 
-                            x-model="searchMain" 
-                            placeholder="Cari NISN / nama..." 
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal"
-                        />
-                    </div>
+                    <form method="GET" action="<?= e(base_url('/admin/rombel-siswa/class/' . (int) ($data['classrooms']['id'] ?? 0) . '/ay/' . (int) ($data['academic_year_id'] ?? 0))) ?>" class="flex items-center gap-2 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
+                            <input
+                                type="text"
+                                name="q"
+                                value="<?= e($data['search'] ?? '') ?>"
+                                placeholder="Cari NISN / nama..."
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal"
+                            />
+                        </div>
+                        <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold cursor-pointer shrink-0">
+                            Cari
+                        </button>
+                    </form>
 
                     <button @click="modaladd = !modaladd" type="button" class="cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-500 w-full sm:w-auto rounded-xl text-white py-2.5 px-5 hover:from-blue-700 hover:to-indigo-600 transition-all duration-300 shadow-sm hover:shadow-md active:scale-[0.98] flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm shrink-0">
                         <i class="ri-user-add-line text-base"></i>
@@ -132,15 +138,10 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-xs sm:text-sm">
-                            <?php $no = 1; ?>
+                            <?php $no = ((int) ($data['pagination']['offset'] ?? 0)) + 1; ?>
                             <?php if (!empty($data['studentInClass'])): ?>
                                 <?php foreach ($data['studentInClass'] as $val): ?>
-                                    <tr 
-                                        class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
-                                        x-show="searchMain === '' || 
-                                                <?= js_attr(mb_strtolower((string) ($val['nisn'] ?? ''), 'UTF-8')) ?>.includes(searchMain.toLowerCase()) || 
-                                                <?= js_attr(mb_strtolower((string) ($val['full_name'] ?? ''), 'UTF-8')) ?>.includes(searchMain.toLowerCase())"
-                                    >
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-semibold text-slate-600 dark:text-slate-300"><?= htmlspecialchars($val['nisn'] ?? ''); ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white"><?= htmlspecialchars($val['full_name'] ?? ''); ?></td>
@@ -177,6 +178,7 @@
                         </tbody>
                     </table>
                 </div>
+                <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
             </div>
 
         </div>

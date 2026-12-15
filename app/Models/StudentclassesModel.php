@@ -78,6 +78,67 @@ class StudentclassesModel
         return $stmt->fetchAll();
     }
 
+    public function countStudentInClassroomFiltered(int $classroomId, int $academicYearId, string $search = ''): int
+    {
+        $sql = "SELECT COUNT(*)
+                FROM student_classes sc
+                JOIN classrooms cs ON sc.classroom_id = cs.id AND cs.is_deleted = 0
+                JOIN users u ON sc.student_id = u.id AND u.is_deleted = 0 AND u.role = 'Siswa'
+                JOIN academic_years ay ON sc.academic_year_id = ay.id AND ay.is_deleted = 0
+                WHERE cs.id = ? AND ay.id = ?";
+        $params = [$classroomId, $academicYearId];
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (u.full_name LIKE ? OR u.username LIKE ?)';
+            $params[] = $like;
+            $params[] = $like;
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getStudentInClassroomPaginated(
+        int $classroomId,
+        int $academicYearId,
+        int $limit = 15,
+        int $offset = 0,
+        string $search = ''
+    ): array {
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, $offset);
+        $sql = "SELECT
+                    sc.id AS student_classe_id,
+                    sc.student_id AS student_id,
+                    u.username AS nisn,
+                    u.full_name AS full_name
+                 FROM student_classes sc
+                 JOIN classrooms cs ON sc.classroom_id = cs.id AND cs.is_deleted = 0
+                 JOIN users u ON sc.student_id = u.id AND u.is_deleted = 0 AND u.role = 'Siswa'
+                 JOIN academic_years ay ON sc.academic_year_id = ay.id AND ay.is_deleted = 0
+                 WHERE cs.id = ? AND ay.id = ?";
+        $search = trim($search);
+        $extra = [];
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (u.full_name LIKE ? OR u.username LIKE ?)';
+            $extra = [$like, $like];
+        }
+        $sql .= ' ORDER BY u.full_name ASC LIMIT ? OFFSET ?';
+        $stmt = $this->db->prepare($sql);
+        $idx = 1;
+        $stmt->bindValue($idx++, $classroomId, \PDO::PARAM_INT);
+        $stmt->bindValue($idx++, $academicYearId, \PDO::PARAM_INT);
+        foreach ($extra as $p) {
+            $stmt->bindValue($idx++, $p, \PDO::PARAM_STR);
+        }
+        $stmt->bindValue($idx++, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function getStudentClassroom(int $studentId, int $academicYearId): array|false
     {
         $stmt = $this->db->prepare(
@@ -108,7 +169,8 @@ class StudentclassesModel
                  LEFT JOIN student_classes sc
                     ON u.id = sc.student_id AND sc.academic_year_id = ?
                  WHERE sc.id IS NULL AND u.role = 'Siswa' AND u.is_deleted = 0
-                 ORDER BY u.full_name ASC"
+                 ORDER BY u.full_name ASC
+                 LIMIT 200"
             );
             $stmt->execute([$academicYearId]);
             return $stmt->fetchAll();
@@ -123,7 +185,8 @@ class StudentclassesModel
                     SELECT id FROM academic_years WHERE is_active = 1 AND is_deleted = 0 ORDER BY id DESC LIMIT 1
                 )
              WHERE sc.id IS NULL AND u.role = 'Siswa' AND u.is_deleted = 0
-             ORDER BY u.full_name ASC"
+             ORDER BY u.full_name ASC
+             LIMIT 200"
         );
         return $stmt->fetchAll();
     }

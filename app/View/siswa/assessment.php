@@ -39,7 +39,7 @@ $ayLabel = $activeYear !== null
                     </div>
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Jadwal Asesmen</p>
-                        <h6 class="text-sm font-bold text-slate-800 dark:text-white"><?= count($assessments) ?> asesmen dipublikasikan</h6>
+                        <h6 class="text-sm font-bold text-slate-800 dark:text-white"><?= (int) ($total_assessments ?? count($assessments)) ?> asesmen dipublikasikan</h6>
                     </div>
                 </div>
                 <span class="text-xs text-slate-400 dark:text-slate-500 hidden sm:inline">Zona waktu: WIT (UTC+9)</span>
@@ -140,6 +140,7 @@ $ayLabel = $activeYear !== null
                             </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php \App\Core\View::render('layouts/pagination', ['pagination' => $pagination ?? null]); ?>
                 <?php endif; ?>
             </div>
         </div>

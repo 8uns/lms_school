@@ -9,6 +9,7 @@ use App\Core\Session;
 use App\Core\View;
 use App\Models\AcademicyearsModel;
 use App\Models\AccessLogModel;
+use App\Services\PaginationHelper;
 use App\Services\QuestionBankService;
 use App\Services\StudentclassesService;
 use Config\Sidebar;
@@ -61,6 +62,27 @@ class GuruBanksoalController extends Controller
         }
 
         $role = (string) Session::get('role', '');
+        $search = trim((string) ($this->request->get('q', '')));
+        $filterType = trim((string) ($this->request->get('type', '')));
+        if (!in_array($filterType, ['', 'Pilihan Ganda', 'Esai', 'Portofolio', 'Proyek'], true)) {
+            $filterType = '';
+        }
+
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $basePath = "/guru/bank-soal/subject/{$subjectId}/class/{$classroomId}/ay/{$academicYearId}";
+        $totalFiltered = $this->questionBankService->countQuestionsFiltered(
+            $subjectId,
+            $classroomId,
+            $academicYearId,
+            $teacherId,
+            $search,
+            $filterType
+        );
+        $pagination = PaginationHelper::build($totalFiltered, $page, 12, $basePath, [
+            'q' => $search,
+            'type' => $filterType,
+        ]);
+
         $data['page'] = 'Bank Soal';
         $data['subpage'] = 'Kelola Soal';
         $data['full_name'] = (string) Session::get('full_name', '');
@@ -70,12 +92,20 @@ class GuruBanksoalController extends Controller
         $data['academic_year_id'] = $academicYearId;
         $data['subject_id'] = $subjectId;
         $data['classroom_id'] = $classroomId;
-        $data['questions'] = $this->questionBankService->getQuestionsBySubjectClassAcademicYear(
+        $data['stats'] = $this->questionBankService->getStatsForSubjectClass($subjectId, $classroomId, $academicYearId, $teacherId);
+        $data['questions'] = $this->questionBankService->getQuestionsPaginated(
             $subjectId,
             $classroomId,
             $academicYearId,
-            $teacherId
+            $teacherId,
+            $pagination['per_page'],
+            $pagination['offset'],
+            $search,
+            $filterType
         );
+        $data['search'] = $search;
+        $data['filter_type'] = $filterType;
+        $data['pagination'] = $pagination;
 
         $ayLabel = '';
         foreach ($data['academic_years'] as $ay) {

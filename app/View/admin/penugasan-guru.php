@@ -4,9 +4,10 @@
  * @var array $data
  */
 $assignments = is_array($data['teacher_assignments'] ?? null) ? $data['teacher_assignments'] : [];
-$totalAssignments = count($assignments);
-$totalGuruAssigned = count(array_unique(array_filter(array_column($assignments, 'teacher_id'))));
-$totalMapelAssigned = count(array_unique(array_filter(array_column($assignments, 'subject_id'))));
+$stats = is_array($data['assignment_stats'] ?? null) ? $data['assignment_stats'] : null;
+$totalAssignments = $stats !== null ? (int) ($stats['total'] ?? 0) : count($assignments);
+$totalGuruAssigned = $stats !== null ? (int) ($stats['teachers'] ?? 0) : count(array_unique(array_filter(array_column($assignments, 'teacher_id'))));
+$totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(array_unique(array_filter(array_column($assignments, 'subject_id'))));
 ?>
 <!-- main start -->
 <main
@@ -115,14 +116,20 @@ $totalMapelAssigned = count(array_unique(array_filter(array_column($assignments,
 
                 <!-- ACTION CONTROLS: INPUT SEARCH & TOMBOL TAMBAH -->
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                    <div class="relative w-full sm:w-64">
-                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
-                        <input
-                            type="text"
-                            x-model="search"
-                            placeholder="Cari guru / mapel..."
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" />
-                    </div>
+                    <form method="GET" action="<?= e(base_url('/admin/penugasan-guru/' . (int) ($data['academic_year_id'] ?? 0))) ?>" class="flex items-center gap-2 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
+                            <input
+                                type="text"
+                                name="q"
+                                value="<?= e($data['search'] ?? '') ?>"
+                                placeholder="Cari guru / mapel / kelas..."
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" />
+                        </div>
+                        <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold cursor-pointer shrink-0">
+                            Cari
+                        </button>
+                    </form>
 
                     <button
                         @click="modaladd = !modaladd"
@@ -149,14 +156,10 @@ $totalMapelAssigned = count(array_unique(array_filter(array_column($assignments,
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-xs sm:text-sm">
-                            <?php $no = 1; ?>
+                            <?php $no = ((int) ($data['pagination']['offset'] ?? 0)) + 1; ?>
                             <?php if (!empty($data['teacher_assignments'])): ?>
                                 <?php foreach ($data['teacher_assignments'] as $assigment): ?>
-                                    <tr
-                                        class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
-                                        x-show="search === '' || 
-                                                <?= js_attr(mb_strtolower((string) ($assigment['teacher_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase()) || 
-                                                <?= js_attr(mb_strtolower((string) ($assigment['subject_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())">
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
                                             <?= htmlspecialchars($assigment['teacher_name']); ?>
@@ -229,6 +232,7 @@ $totalMapelAssigned = count(array_unique(array_filter(array_column($assignments,
                         </tbody>
                     </table>
                 </div>
+                <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
             </div>
 
         </div>

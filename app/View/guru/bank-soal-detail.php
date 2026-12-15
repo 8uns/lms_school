@@ -6,21 +6,20 @@
  * Halaman "Kelola Soal" — daftar soal per mata pelajaran, kelas, dan tahun ajaran (role Guru).
  */
 $questions = is_array($data['questions'] ?? null) ? $data['questions'] : [];
-$totalSoal = count($questions);
-$totalPG   = count(array_filter($questions, static fn ($q) => ($q['question_type'] ?? '') === 'Pilihan Ganda'));
-$totalNonPG = $totalSoal - $totalPG;
+$stats = is_array($data['stats'] ?? null) ? $data['stats'] : null;
+$totalSoal = $stats !== null ? (int) ($stats['total'] ?? 0) : count($questions);
+$totalPG   = $stats !== null ? (int) ($stats['pg'] ?? 0) : count(array_filter($questions, static fn ($q) => ($q['question_type'] ?? '') === 'Pilihan Ganda'));
+$totalNonPG = $stats !== null ? (int) ($stats['non_pg'] ?? 0) : ($totalSoal - $totalPG);
 
 $subjectId   = (int) ($data['subject_id'] ?? 0);
 $classroomId = (int) ($data['classroom_id'] ?? 0);
 $ayId        = (int) ($data['academic_year_id'] ?? 0);
 
-$subj = !empty($questions[0]['subject_name'])
-    ? e((string) $questions[0]['subject_name'])
-    : '#' . $subjectId;
+$subjName = !empty($stats['subject_name']) ? (string) $stats['subject_name'] : (string) ($questions[0]['subject_name'] ?? '');
+$subj = $subjName !== '' ? e($subjName) : '#' . $subjectId;
 
-$cls = !empty($questions[0]['class_name'])
-    ? e((string) $questions[0]['class_name'])
-    : '#' . $classroomId;
+$clsName = !empty($stats['class_name']) ? (string) $stats['class_name'] : (string) ($questions[0]['class_name'] ?? '');
+$cls = $clsName !== '' ? e($clsName) : '#' . $classroomId;
 
 $ay = e((string) ($data['ay_label'] ?? ''));
 ?>
@@ -148,22 +147,29 @@ $ay = e((string) ($data['ay_label'] ?? ''));
                 </div>
 
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                    <select x-model="filterType" class="w-full sm:w-44 px-3 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                        <option value="">Semua Tipe</option>
-                        <option value="Pilihan Ganda">Pilihan Ganda</option>
-                        <option value="Esai">Esai</option>
-                        <option value="Portofolio">Portofolio</option>
-                        <option value="Proyek">Proyek</option>
-                    </select>
+                    <form method="GET" action="<?= e(base_url("/guru/bank-soal/subject/{$subjectId}/class/{$classroomId}/ay/{$ayId}")) ?>" class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                        <select name="type" onchange="this.form.submit()" class="w-full sm:w-40 px-3 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            <option value="" <?= ($data['filter_type'] ?? '') === '' ? 'selected' : '' ?>>Semua Tipe</option>
+                            <option value="Pilihan Ganda" <?= ($data['filter_type'] ?? '') === 'Pilihan Ganda' ? 'selected' : '' ?>>Pilihan Ganda</option>
+                            <option value="Esai" <?= ($data['filter_type'] ?? '') === 'Esai' ? 'selected' : '' ?>>Esai</option>
+                            <option value="Portofolio" <?= ($data['filter_type'] ?? '') === 'Portofolio' ? 'selected' : '' ?>>Portofolio</option>
+                            <option value="Proyek" <?= ($data['filter_type'] ?? '') === 'Proyek' ? 'selected' : '' ?>>Proyek</option>
+                        </select>
 
-                    <div class="relative w-full sm:w-56">
-                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
-                        <input
-                            type="text"
-                            x-model="search"
-                            placeholder="Cari butir soal..."
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" />
-                    </div>
+                        <div class="relative w-full sm:w-52">
+                            <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
+                            <input
+                                type="text"
+                                name="q"
+                                value="<?= e($data['search'] ?? '') ?>"
+                                placeholder="Cari butir soal..."
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal" />
+                        </div>
+
+                        <button type="submit" class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold cursor-pointer shrink-0">
+                            Cari
+                        </button>
+                    </form>
 
                     <button
                         type="button"
@@ -192,7 +198,7 @@ $ay = e((string) ($data['ay_label'] ?? ''));
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-xs sm:text-sm">
                             <?php if (!empty($questions)): ?>
-                                <?php $no = 1; ?>
+                                <?php $no = ((int) ($data['pagination']['offset'] ?? 0)) + 1; ?>
                                 <?php foreach ($questions as $val): ?>
                                     <?php
                                     $qText     = (string) ($val['question_text'] ?? '');
@@ -200,7 +206,6 @@ $ay = e((string) ($data['ay_label'] ?? ''));
                                     $isPG      = ($qType === 'Pilihan Ganda');
                                     $isLocked  = !empty($val['is_locked']);
                                     $kodeTipe  = $isPG ? 'PG' : $qType;
-                                    $searchKey = mb_strtolower($qText . ' ' . $qType, 'UTF-8');
                                     $itemPayload = [
                                         'id' => (string) $val['id'],
                                         'question_type' => $qType,
@@ -213,9 +218,7 @@ $ay = e((string) ($data['ay_label'] ?? ''));
                                         'correct_answer' => (string) ($val['correct_answer'] ?? 'A'),
                                     ];
                                     ?>
-                                    <tr
-                                        class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
-                                        x-show="(search === '' || <?= js_attr($searchKey) ?>.includes(search.toLowerCase())) && (filterType === '' || <?= js_attr($qType) ?> === filterType)">
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
 
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500">
                                             <?= $no++; ?>
@@ -332,7 +335,9 @@ $ay = e((string) ($data['ay_label'] ?? ''));
                     </table>
                 </div>
 
-                <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 dark:text-slate-500">
+                <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
+
+                <div class="mt-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 dark:text-slate-500">
                     <span>Soal yang sudah dipakai pada asesmen Publish terkunci otomatis — gunakan tombol Salin untuk membuat versi baru.</span>
                     <span class="font-semibold text-slate-500 dark:text-slate-400">Total <?= $totalSoal ?> Soal Terdaftar</span>
                 </div>

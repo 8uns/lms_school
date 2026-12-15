@@ -4,7 +4,7 @@
  */
 
 // Kalkulasi ringkasan untuk Widget Stats
-$totalStudents = !empty($data['user']) ? count($data['user']) : 0;
+$totalStudents = (int) ($data['total_students'] ?? (!empty($data['user']) ? count($data['user']) : 0));
 ?>
 
 <!-- main start -->
@@ -88,15 +88,21 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
 
                 <!-- ACTION CONTROLS: INPUT SEARCH, IMPORT & TAMBAH -->
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                    <div class="relative w-full sm:w-64">
-                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
-                        <input 
-                            type="text" 
-                            x-model="searchMain" 
-                            placeholder="Cari nama / NISN..." 
-                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal"
-                        />
-                    </div>
+                    <form method="GET" action="<?= e(base_url('/admin/siswa')) ?>" class="flex items-center gap-2 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
+                            <input
+                                type="text"
+                                name="q"
+                                value="<?= e($data['search'] ?? '') ?>"
+                                placeholder="Cari nama / NISN..."
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal"
+                            />
+                        </div>
+                        <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold cursor-pointer shrink-0">
+                            Cari
+                        </button>
+                    </form>
 
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         <button @click="modalup = !modalup" type="button" class="cursor-pointer bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200/60 dark:border-emerald-800/60 w-full sm:w-auto rounded-xl py-2.5 px-4 transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm shrink-0">
@@ -125,15 +131,10 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-xs sm:text-sm">
-                            <?php $no = 1; ?>
+                            <?php $no = ((int) ($data['pagination']['offset'] ?? 0)) + 1; ?>
                             <?php if (!empty($data['user'])): ?>
                                 <?php foreach ($data['user'] as $user): ?>
-                                    <tr 
-                                        class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
-                                        x-show="searchMain === '' || 
-                                                <?= js_attr(mb_strtolower((string) ($user['full_name'] ?? ''), 'UTF-8')) ?>.includes(searchMain.toLowerCase()) || 
-                                                <?= js_attr(mb_strtolower((string) ($user['username'] ?? ''), 'UTF-8')) ?>.includes(searchMain.toLowerCase())"
-                                    >
+                                    <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
                                             <?= htmlspecialchars($user['full_name']); ?>
@@ -183,6 +184,7 @@ $totalStudents = !empty($data['user']) ? count($data['user']) : 0;
                         </tbody>
                     </table>
                 </div>
+                <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
             </div>
 
         </div>

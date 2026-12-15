@@ -54,9 +54,9 @@ class AccessLogModel
         }
     }
 
-    public function getLatest(int $limit = 100): array
+    public function getLatest(int $limit = 10): array
     {
-        $limit = max(1, min(500, $limit));
+        $limit = max(1, min(100, $limit));
         $stmt = $this->db->prepare(
             'SELECT al.id, al.user_id, al.action, al.ip_address, al.user_agent, al.created_at,
                     u.username, u.full_name, u.role
@@ -68,6 +68,98 @@ class AccessLogModel
         $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Membangun klausa WHERE terparameterisasi untuk filter pencarian & level log.
+     *
+     * @return array{0: string, 1: array<int, string>}
+     */
+    private function buildLogFilter(string $search, string $level): array
+    {
+        $clauses = [];
+        $params = [];
+
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $clauses[] = '(al.action LIKE ? OR al.ip_address LIKE ? OR COALESCE(u.full_name, \'\') LIKE ? OR COALESCE(u.username, \'\') LIKE ?)';
+            array_push($params, $like, $like, $like, $like);
+        }
+
+        $level = strtolower(trim($level));
+        $warningExpr = "(LOWER(al.action) LIKE '%gagal%' OR LOWER(al.action) LIKE '%hapus%' OR al.action LIKE 'EXAM_VIOLATION:%')";
+        $dangerExpr = "(al.action LIKE 'EXAM_FORCE_SUBMIT:%' OR LOWER(al.action) LIKE '%error%')";
+
+        if ($level === 'danger') {
+            $clauses[] = $dangerExpr;
+        } elseif ($level === 'warning') {
+            $clauses[] = "({$warningExpr} AND NOT {$dangerExpr})";
+        } elseif ($level === 'info') {
+            $clauses[] = "(NOT {$warningExpr} AND NOT {$dangerExpr})";
+        }
+
+        $where = empty($clauses) ? '' : ' WHERE ' . implode(' AND ', $clauses);
+        return [$where, $params];
+    }
+
+    public function countFiltered(string $search = '', string $level = ''): int
+    {
+        [$where, $params] = $this->buildLogFilter($search, $level);
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) FROM access_logs al LEFT JOIN users u ON u.id = al.user_id{$where}"
+        );
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getPaginated(int $limit = 15, int $offset = 0, string $search = '', string $level = ''): array
+    {
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, $offset);
+        [$where, $params] = $this->buildLogFilter($search, $level);
+
+        $sql = "SELECT al.id, al.user_id, al.action, al.ip_address, al.user_agent, al.created_at,
+                       u.username, u.full_name, u.role
+                FROM access_logs al
+                LEFT JOIN users u ON u.id = al.user_id{$where}
+                ORDER BY al.created_at DESC, al.id DESC
+                LIMIT ? OFFSET ?";
+        $stmt = $this->db->prepare($sql);
+        $idx = 1;
+        foreach ($params as $p) {
+            $stmt->bindValue($idx++, $p, \PDO::PARAM_STR);
+        }
+        $stmt->bindValue($idx++, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Ringkasan total log per level (1 query agregasi tanpa menarik isi tabel).
+     *
+     * @return array{info: int, warning: int, danger: int}
+     */
+    public function getLevelStats(): array
+    {
+        $stmt = $this->db->query(
+            "SELECT
+                SUM(CASE WHEN action LIKE 'EXAM_FORCE_SUBMIT:%' OR LOWER(action) LIKE '%error%' THEN 1 ELSE 0 END) AS danger_cnt,
+                SUM(CASE WHEN (LOWER(action) LIKE '%gagal%' OR LOWER(action) LIKE '%hapus%' OR action LIKE 'EXAM_VIOLATION:%')
+                          AND NOT (action LIKE 'EXAM_FORCE_SUBMIT:%' OR LOWER(action) LIKE '%error%') THEN 1 ELSE 0 END) AS warning_cnt,
+                COUNT(*) AS total_cnt
+             FROM access_logs"
+        );
+        $row = $stmt->fetch() ?: [];
+        $danger = (int) ($row['danger_cnt'] ?? 0);
+        $warning = (int) ($row['warning_cnt'] ?? 0);
+        $total = (int) ($row['total_cnt'] ?? 0);
+        return [
+            'info' => max(0, $total - $warning - $danger),
+            'warning' => $warning,
+            'danger' => $danger,
+        ];
     }
 
     public function countToday(): int

@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Core\Session;
 use App\Models\AccessLogModel;
 use App\Models\UserModel;
+use App\Services\PaginationHelper;
 use App\Services\UserService;
 use Config\Sidebar;
 
@@ -28,12 +29,20 @@ class AdminSiswaController extends Controller
     public function index(): void
     {
         $role = (string) Session::get('role', '');
+        $search = trim((string) ($this->request->get('q', '')));
+        $page = PaginationHelper::resolvePage($this->request->get('page', 1));
+        $totalFiltered = $this->userModel->countByRolesFiltered(['Siswa'], $search);
+        $pagination = PaginationHelper::build($totalFiltered, $page, 15, '/admin/siswa', ['q' => $search]);
+
         $data['page'] = 'Akun Siswa';
         $data['subpage'] = false;
         $data['full_name'] = (string) Session::get('full_name', '');
         $data['role'] = $role;
         $data['sidebar'] = Sidebar::get()[$role] ?? [];
-        $data['user'] = $this->userModel->getSiswa();
+        $data['user'] = $this->userModel->getPaginatedByRoles(['Siswa'], $pagination['per_page'], $pagination['offset'], $search);
+        $data['total_students'] = $this->userModel->countUsersByRole('Siswa');
+        $data['search'] = $search;
+        $data['pagination'] = $pagination;
         $this->renderDashboard('admin/siswa', $data);
     }
 

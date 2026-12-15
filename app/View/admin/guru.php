@@ -27,7 +27,7 @@
                 <div>
                     <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">Total Guru</span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white">
-                        <?= !empty($data['user']) ? count($data['user']) : 0; ?>
+                        <?= (int) ($data['total_teachers'] ?? (!empty($data['user']) ? count($data['user']) : 0)); ?>
                     </h3>
                     <p class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-2 flex items-center gap-1">
                         <i class="ri-checkbox-circle-line"></i>
@@ -88,15 +88,21 @@
 
                 <!-- ACTION CONTROLS -->
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                    <div class="relative w-full sm:w-64">
-                        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base"></i>
-                        <input 
-                            type="text" 
-                            x-model="search" 
-                            placeholder="Cari nama / username..." 
-                            class="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                        />
-                    </div>
+                    <form method="GET" action="<?= e(base_url('/admin/guru')) ?>" class="flex items-center gap-2 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base"></i>
+                            <input
+                                type="text"
+                                name="q"
+                                value="<?= e($data['search'] ?? '') ?>"
+                                placeholder="Cari nama / username..."
+                                class="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            />
+                        </div>
+                        <button type="submit" class="px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-bold cursor-pointer shrink-0">
+                            Cari
+                        </button>
+                    </form>
 
                     <button 
                         @click="modaladd = !modaladd" 
@@ -121,15 +127,10 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-xs sm:text-sm">
-                            <?php $no = 1; ?>
+                            <?php $no = ((int) ($data['pagination']['offset'] ?? 0)) + 1; ?>
                             <?php if (!empty($data['user'])): ?>
                                 <?php foreach ($data['user'] as $user): ?>
-                                    <tr 
-                                        class="h-16 hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors"
-                                        x-show="search === '' || 
-                                                <?= js_attr(mb_strtolower((string) ($user['full_name'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase()) || 
-                                                <?= js_attr(mb_strtolower((string) ($user['username'] ?? ''), 'UTF-8')) ?>.includes(search.toLowerCase())"
-                                    >
+                                    <tr class="h-16 hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-2 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-2 text-left font-bold text-slate-800 dark:text-slate-100">
                                             <div class="flex items-center gap-3">
@@ -199,6 +200,7 @@
                         </tbody>
                     </table>
                 </div>
+                <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
             </div>
 
         </div>

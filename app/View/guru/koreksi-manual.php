@@ -37,7 +37,7 @@ $selectedSubId = $selected !== null ? (int) $selected['id'] : 0;
                     <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs overflow-hidden">
                         <div class="p-4 border-b border-slate-100 dark:border-slate-700/70">
                             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Antrean Koreksi</p>
-                            <h6 class="text-sm font-bold text-slate-800 dark:text-white"><?= count($queue) ?> pengumpulan</h6>
+                            <h6 class="text-sm font-bold text-slate-800 dark:text-white"><?= (int) ($data['total_queue'] ?? count($queue)) ?> pengumpulan</h6>
                         </div>
                         <div class="divide-y divide-slate-100 dark:divide-slate-700/60 max-h-[650px] overflow-y-auto">
                             <?php foreach ($queue as $item): ?>
@@ -63,6 +63,9 @@ $selectedSubId = $selected !== null ? (int) $selected['id'] : 0;
                                     </div>
                                 </a>
                             <?php endforeach; ?>
+                        </div>
+                        <div class="px-4 pb-4">
+                            <?php \App\Core\View::render('layouts/pagination', ['pagination' => $data['pagination'] ?? null]); ?>
                         </div>
                     </div>
                 </aside>
