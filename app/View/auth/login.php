@@ -1,6 +1,6 @@
 <?php
-$resolvedBg = parse_url(base_url('/assets/images/foto-sekolah.png'), PHP_URL_PATH);
-$schoolBgUrl = is_string($resolvedBg) && $resolvedBg !== '' ? $resolvedBg : '/assets/images/foto-sekolah.png';
+$resolvedBg = parse_url(base_url('/assets/images/foto-sekolah2.png'), PHP_URL_PATH);
+$schoolBgUrl = is_string($resolvedBg) && $resolvedBg !== '' ? $resolvedBg : '/assets/images/foto-sekolah2.png';
 $resolvedLogo = parse_url(base_url('/assets/images/logo-tutwuri.png'), PHP_URL_PATH);
 $logoUrl = is_string($resolvedLogo) && $resolvedLogo !== '' ? $resolvedLogo : '/assets/images/logo-tutwuri.png';
 ?>
