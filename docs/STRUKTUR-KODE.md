@@ -12,11 +12,11 @@ Dokumen ini menjelaskan cara kerja internal proyek **LMS Asesmen Digital** agar 
 | `public/.htaccess` | Aturan rewrite Apache | Mematikan directory listing (`Options -Indexes`) dan mengarahkan semua request non-aset ke `index.php`. |
 | `public/assets/` | Aset statis publik | Hasil build CSS (`style.css`), Alpine.js (`alpine.min.js`), Remixicon, dan gambar. |
 | `routes/web.php` | Daftar seluruh rute URL | Memetakan `METHOD + PATH` → `Controller::method` beserta daftar middleware. |
-| `config/` | Konfigurasi global | `App.php` (identitas & env), `Database.php` (baca `$_ENV`), `Auth.php` (sesi & password), `Sidebar.php` (menu tiap role). |
+| `config/` | Konfigurasi global | `App.php` (identitas & env), `Database.php` (baca `$_ENV`), `Auth.php` (sesi & password), `Sidebar.php` (menu tiap role), dan `guides.json` (data panduan penggunaan interaktif). |
 | `app/Core/` | Engine MVC custom | Router, Database PDO, Session, Request, Response, Controller dasar, View, Helper, dan fungsi global (`Functions.php`). |
 | `app/Middlewares/` | Penyaring keamanan sebelum Controller | `CsrfMiddleware`, `AuthMiddleware`, `RoleMiddleware`. |
 | `app/Controllers/` | Pengendali request (tipis) | Validasi input, panggil Service/Model, tulis flash message & `access_logs`, lalu render View atau redirect. **Dilarang ada SQL.** |
-| `app/Services/` | Logika bisnis multi-langkah | Autentikasi & rate limit (`AuthService`), impor Excel (`UserService`), rombel (`StudentclassesService`), bank soal (`QuestionBankService`), siklus asesmen & koreksi (`AssessmentService`), serta mesin ujian siswa (`ExamService`). |
+| `app/Services/` | Logika bisnis multi-langkah | Autentikasi & rate limit (`AuthService`), impor Excel (`UserService`), rombel (`StudentclassesService`), bank soal (`QuestionBankService`), siklus asesmen & koreksi (`AssessmentService`), mesin ujian siswa (`ExamService`), dan helper paginasi (`PaginationHelper`). |
 | `app/Models/` | Satu-satunya lapisan query SQL | Seluruh akses tabel MySQL menggunakan PDO prepared statements (`?` atau `:param`). |
 | `app/View/` | Template antarmuka (HTML + Alpine.js) | Hanya menampilkan data. Semua output wajib di-escape (`e()` / `js_attr()`). Nama file memakai `kebab-case.php`. |
 | `database/migration/` | Skema & migrasi DB | `schema.sql` (`--no-data`) dan file migrasi bernomor (`YYYY_MM_DD_NNN_deskripsi.sql`). |
@@ -94,6 +94,7 @@ Selalu tersedia di seluruh Controller dan View karena di-autoload lewat `compose
 | Role | Prefix URL | Controller | Service / Model Utama | View (`app/View/`) |
 |---|---|---|---|---|
 | **Publik / Auth** | `/`, `/login`, `/reset-password`, `/logout` | `Auth\AuthController` | `AuthService`, `UserModel`, `AccessLogModel` | `auth/login.php`, `auth/reset-password.php` |
+| **Panduan (Admin/Guru/Siswa)** | `/panduan` | `Auth\GuideController` | `config/guides.json` *(ditolak 403 untuk SuperAdmin)* | `layouts/panduan.php` |
 | **SuperAdmin** | `/administrator/dashboard`, `/user/admin`, `/logs` | `SuperAdmin\SuperAdminDashboardController` | `UserModel`, `AccessLogModel`, `AcademicyearsModel`, `SubjectModel` | `superadmin/dashboard.php`, `user-admin.php`, `logs.php` |
 | **Admin & SuperAdmin** | `/admin/dashboard` | `Admin\AdminDashboardController` | `UserModel`, `ClassroomModel`, `SubjectModel`, `AcademicyearsModel`, `TeacherassignmentsModel`, `AssessmentsModel` | `admin/dashboard.php` |
 | **Admin & SuperAdmin** | `/admin/guru`, `/admin/siswa` (+ `/import`) | `Admin\AdminGuruController`, `AdminSiswaController` | `UserModel`, `UserService`, `AccessLogModel` | `admin/guru.php`, `admin/siswa.php` |
@@ -104,21 +105,26 @@ Selalu tersedia di seluruh Controller dan View karena di-autoload lewat `compose
 | **Guru** | `/guru/bank-soal` (+ `/ay/{id}`, `/subject/...`, `/store`, `/update/{id}`, `/duplicate/{id}`, `/delete/{id}`) | `Guru\GuruBanksoalController` | `QuestionBankService`, `QuestionBankModel`, `TeacherassignmentsModel`, `AccessLogModel` | `guru/bank-soal.php`, `guru/bank-soal-detail.php` |
 | **Guru** | `/guru/daftar-asesmen` (+ `/store`, `/update/{id}`, `/publish/{id}`, `/delete/{id}`, `/soal/{id}...`), `/monitoring-ujian`, `/koreksi-manual`, `/daftar-nilai`, `/jawaban-siswa/{id}` | `Guru\GuruAssessmentController` | `AssessmentService`, `AssessmentsModel`, `AssessmentItemModel`, `AssessmentSubmissionModel`, `StudentAnswerModel`, `QuestionBankModel`, `AccessLogModel` | `guru/daftar-asesmen.php`, `asesmen-soal.php`, `monitoring-ujian.php`, `koreksi-manual.php`, `daftar-nilai.php`, `jawaban-siswa.php` |
 | **Siswa** | `/siswa/dashboard`, `/materi`, `/diskusi` | `Siswa\SiswaDashboardController` | `StudentclassesModel`, `AcademicyearsModel`, `ExamService` *(materi & diskusi masuk Fase 4)* | `siswa/dashboard.php`, `materi.php`, `diskusi.php` |
-| **Siswa** | `/siswa/assessment` (+ `/{id}`, `/{id}/answer`, `/{id}/submit`), `/riwayat`, `/nilai`, `/hasil/{id}` | `Siswa\SiswaExamController` | `ExamService`, `AssessmentsModel`, `AssessmentItemModel`, `AssessmentSubmissionModel`, `StudentAnswerModel`, `AcademicyearsModel` | `siswa/assessment.php`, `kerjakan-ujian.php`, `riwayat.php`, `nilai.php`, `hasil-ujian.php` |
+| **Siswa** | `/siswa/assessment` (+ `/{id}`, `/{id}/answer`, `/{id}/violation`, `/{id}/submit`), `/riwayat`, `/nilai`, `/hasil/{id}` | `Siswa\SiswaExamController` | `ExamService`, `AssessmentsModel`, `AssessmentItemModel`, `AssessmentSubmissionModel`, `StudentAnswerModel`, `AccessLogModel`, `AcademicyearsModel` | `siswa/assessment.php`, `kerjakan-ujian.php`, `riwayat.php`, `nilai.php`, `hasil-ujian.php` |
 
 ---
 
-## 4.1 Arsitektur Mesin Ujian (*High Concurrency*) & Tema Dark/Light
+## 4.1 Arsitektur Mesin Ujian (*High Concurrency*), Paginasi & Tema Dark/Light
 
-### Mesin Ujian (`ExamService`, `AssessmentService`, `SiswaExamController`)
-- **Satu Sumber Waktu Server:** seluruh jadwal, `started_at`, `submitted_at`, `graded_at`, hitung mundur ujian siswa, dan **Waktu Live** pada Monitoring Guru dihitung dari `NOW()` MySQL (WIT `+09:00`). Waktu selesai asesmen selalu `DATE_ADD(start_time, INTERVAL duration_minutes MINUTE)` dengan toleransi jaringan tunggal `AssessmentsModel::EXAM_TOLERANCE_MINUTES = 5`.
-- **Tanpa Session Lock & N+1:** soal + opsi ujian siswa diambil dalam **satu query JOIN** (`AssessmentItemModel::getQuestionsForStudentExam`) yang **tidak pernah memilih `correct_answer`**. Endpoint `POST /siswa/assessment/{id}/answer` langsung memanggil `Session::writeClose()` lalu mengeksekusi satu `INSERT ... ON DUPLICATE KEY UPDATE` ke `student_answers`.
+### Mesin Ujian & Pengawas Fokus (`ExamService`, `AssessmentService`, `SiswaExamController`)
+- **Satu Sumber Waktu Server:** seluruh jadwal, `started_at`, `submitted_at`, `graded_at`, hitung mundur ujian siswa, dan **Waktu Live** + filter waktu (`?scope=` & `?ay=`) pada Monitoring & Daftar Asesmen Guru dihitung dari `NOW()`/`CURDATE()` MySQL (WIT `+09:00`). Waktu selesai asesmen selalu `DATE_ADD(start_time, INTERVAL duration_minutes MINUTE)` dengan toleransi jaringan tunggal `AssessmentsModel::EXAM_TOLERANCE_MINUTES = 5`.
+- **Tanpa Session Lock & N+1:** soal + opsi ujian siswa diambil dalam **satu query JOIN** (`AssessmentItemModel::getQuestionsForStudentExam`) yang **tidak pernah memilih `correct_answer`**. Endpoint `POST /siswa/assessment/{id}/answer` dan `POST /siswa/assessment/{id}/violation` langsung memanggil `Session::writeClose()` agar request paralel tidak saling mengunci sesi.
+- **Mode Layar Penuh & Pengawas Fokus:** `kerjakan-ujian.php` menutup soal dengan Gerbang Layar Penuh dan memantau `fullscreenchange`, `visibilitychange`, dan `window.blur` (dengan cooldown 2 detik). Setiap pelanggaran dicatat di server (`access_logs` dengan pola `EXAM_VIOLATION:sub={id}:...`); batas peringatan adalah `ExamService::MAX_VIOLATION_WARNINGS = 2`, dan pelanggaran ke-3 langsung memicu `submitExam()` otomatis di server.
 - **Idempoten & Anti-Thundering Herd:** `started_at` diisi sekali (`WHERE started_at IS NULL`); auto-submit JS saat waktu habis memakai jeda acak **0–60 detik**; penutupan siswa *offline* (`closeExpiredById`) dan submit manual bersifat idempoten sehingga penilaian PG hanya berjalan sekali.
 - **Gerbang Tampil Hasil (`ExamService::canStudentViewResult`):** untuk Pilihan Ganda hasil & kunci jawaban baru boleh dibuka siswa setelah `NOW() > end_time + 5 menit` dan status `Selesai`; untuk Esai/Portofolio/Proyek baru boleh dibuka setelah status `Sudah Dinilai`.
 
-### Pengalih Tema Dark/Light Manual
+### Paginasi Server-Side & Pengerasan Keamanan Produksi
+- **Paginasi Bersama (`PaginationHelper` + `layouts/pagination.php`):** seluruh 14 halaman daftar besar dibatasi `10–15` baris per halaman dengan `LIMIT ? OFFSET ?`, pencarian/filter server-side (`?q=`, `?ay=`, `?scope=`, `?status=`, `?level=`, `?type=`), dan statistik kartu menggunakan query agregasi SQL.
+- **Pengerasan Pra-Deploy:** `Helper::baseUrl()` memprioritaskan `APP_URL` di produksi (anti Host Header Injection); `public/index.php` mengirim CSP ketat `'self'`, `Cache-Control: no-store`, `Permissions-Policy`, dan HSTS saat HTTPS; `AuthService` memakai *dummy bcrypt hash* (anti timing enumeration) dan rate limit berlapis per akun+IP (`5x/5m`) serta per IP (`25x/5m`).
+
+### Pengalih Tema Dark/Light Manual & Aset Same-Origin
 - `public/assets/css/input.css` mendefinisikan `@custom-variant dark (&:where(.dark, .dark *));` untuk Tailwind CSS v4.
-- `app/View/layouts/header.php` (serta halaman auth/error mandiri) memuat skrip anti-FOUC sebelum render untuk membaca `localStorage.getItem('theme')` dan memasang class `.dark` di `<html>`, dengan state global Alpine `darkMode` & `toggleTheme()` yang dipicu tombol di `navbar.php` dan header ujian `kerjakan-ujian.php`.
+- `app/View/layouts/header.php` & `cooming-soon.php` memuat skrip anti-FOUC (dibungkus `try/catch` untuk `localStorage`), favicon `logo-tutwuri.png`, `alpine.min.js` dengan atribut `defer`, serta path aset *same-origin* dengan cache-busting `?v=<filemtime>`.
 
 ---
 

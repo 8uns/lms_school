@@ -64,33 +64,34 @@ Browser → public/index.php → routes/web.php → Router
 
 ## Status Pengembangan
 
-### Fondasi, Keamanan & UI
-- [x] Autentikasi login, rate limiting login, regenerasi ID sesi, dan wajib ganti password (`must_reset_password`)
-- [x] Otorisasi berbasis role (`AuthMiddleware`, `RoleMiddleware`) dan proteksi IDOR pada manajemen user, bank soal, asesmen, serta jawaban siswa
+### Fondasi, Keamanan, Optimasi & UI
+- [x] Autentikasi login, rate limiting berlapis (`5x/5 mnt` per akun+IP & `25x/5 mnt` per IP), *timing-safe* dummy bcrypt hash, batas panjang input, regenerasi ID sesi, dan wajib ganti password (`must_reset_password`)
+- [x] Otorisasi berbasis role (`AuthMiddleware`, `RoleMiddleware`), proteksi IDOR, proteksi Host Header Injection (`APP_URL` di produksi), serta `TRUSTED_PROXIES` untuk `X-Forwarded-For`
 - [x] Proteksi CSRF otomatis pada seluruh endpoint mutasi (`CsrfMiddleware` + `csrf_field()` + header `X-CSRF-Token`)
-- [x] Perlindungan XSS (`e()` & `js_attr()`), `HttpOnly`/`SameSite=Lax`/`Secure` cookie sesi, sinkronisasi waktu WIT (`+09:00`), dan pencatatan aktivitas sensitif ke `access_logs`
+- [x] Header keamanan produksi (`Content-Security-Policy`, `Permissions-Policy`, `Cache-Control: no-store`, `X-Frame-Options`, `HSTS` saat HTTPS, hapus `X-Powered-By`), perlindungan XSS (`e()` & `js_attr()`), cookie `HttpOnly`/`SameSite=Lax`/`Secure`, sinkronisasi waktu WIT (`+09:00`), dan log audit `access_logs`
 - [x] Validasi upload Excel impor siswa (MIME asli, ekstensi, batas ukuran 5 MB, batas baris)
-- [x] Pengalih tema **Mode Gelap / Mode Terang (Dark/Light)** manual dengan anti-FOUC tersimpan di `localStorage`
+- [x] **Optimasi Paginasi Server-Side (`10–15` baris/halaman)** pada seluruh 14 halaman daftar/tabel besar beserta pencarian server dan statistik agregasi SQL
+- [x] **Tema Dark/Light manual** (anti-FOUC + cache-busting `?v=`), favicon Tut Wuri Handayani, halaman login berlatar foto sekolah dengan efek blur, serta **Halaman Panduan Penggunaan (`/panduan`) berbasis JSON** (`config/guides.json`) untuk Admin, Guru, dan Siswa
 
 ### Fitur per Peran
 - **SuperAdmin**
-  - [x] Dashboard statistik riil, manajemen akun Admin, Monitoring Log System (`access_logs`), serta akses penuh seluruh menu Admin
+  - [x] Dashboard statistik riil, manajemen akun Admin (paginasi 15/hal), Monitoring Log System (`access_logs`, paginasi 15/hal + filter level), serta akses penuh seluruh menu Admin
   - [ ] Force Logout User, Restore Deleted Data, Backup & Restore Database
 - **Admin**
-  - [x] Master data: Tahun Ajaran, Kelas, Mata Pelajaran, Akun Guru, Akun Siswa (+ impor Excel)
-  - [x] Penugasan Guru, Rombel Siswa, dan tampilan dasar Rekapitulasi Data
-  - [ ] Duplikasi rombel & penugasan antar semester, CRUD Kurikulum/RPP (`lesson_plans`), ekspor laporan
+  - [x] Master data: Tahun Ajaran, Kelas, Mata Pelajaran, Akun Guru (paginasi 15/hal), Akun Siswa (paginasi 15/hal + impor Excel)
+  - [x] Penugasan Guru (paginasi 15/hal), Rombel Siswa (paginasi 15/hal per kelas), dan Halaman Panduan (`/panduan`)
+  - [ ] Duplikasi rombel & penugasan antar semester, CRUD Kurikulum/RPP (`lesson_plans`), Rekapitulasi Data & ekspor laporan
 - **Guru**
-  - [x] **Bank Soal Lengkap:** 4 tipe soal (`Pilihan Ganda`, `Esai`, `Portofolio`, `Proyek`), CRUD, salin/duplikasi soal, dan penguncian otomatis untuk soal yang sudah dipakai di asesmen `Publish` atau memiliki jawaban siswa
-  - [x] **Daftar Asesmen:** buat/ubah/hapus `Draft`, pilih soal dari Bank Soal dengan validasi tipe & bobot poin (`assessment_items.points`), dan `Publish`
-  - [x] **Monitoring Ujian:** jam server WIT live, kartu hitung mundur **waktu live tiap asesmen** (4 fase: Belum Dimulai, Berlangsung, Masa Toleransi 5 menit, Waktu Habis), penutupan otomatis submission kedaluwarsa, serta akses lihat jawaban siswa
-  - [x] **Koreksi Manual:** penilaian per soal untuk `Esai`/`Portofolio`/`Proyek` + umpan balik guru, otomatis menghitung nilai skala `0–100`
-  - [x] **Daftar Nilai & Detail Jawaban Siswa:** rekap nilai per kelas/asesmen serta halaman review detail jawaban & kunci per siswa (PG maupun Non-PG)
+  - [x] **Bank Soal Lengkap:** 4 tipe soal (`Pilihan Ganda`, `Esai`, `Portofolio`, `Proyek`), CRUD, salin/duplikasi soal, penguncian otomatis soal `Publish`, serta paginasi 12/hal
+  - [x] **Daftar Asesmen:** buat/ubah/hapus `Draft`, kelola soal & bobot poin, `Publish`, filter **Tahun Ajaran/Semester** (termasuk riwayat), 5 tab filter waktu, urutan prioritas, dan paginasi 12/hal
+  - [x] **Monitoring Ujian:** jam server WIT live, kartu hitung mundur **waktu live tiap asesmen** (4 fase), filter **Tahun Ajaran/Semester** & 4 tab prioritas waktu, kolom **Pelanggaran** fokus siswa, penutupan otomatis submission kedaluwarsa, paginasi 15/hal, serta akses lihat jawaban siswa
+  - [x] **Koreksi Manual:** penilaian per soal untuk `Esai`/`Portofolio`/`Proyek` + umpan balik guru, skala `0–100`, paginasi antrean 12/hal
+  - [x] **Daftar Nilai & Detail Jawaban Siswa:** rekap nilai per kelas/asesmen (paginasi 15/hal) serta halaman review detail jawaban & kunci per siswa (PG maupun Non-PG)
   - [ ] Bahan Ajar (`teaching_materials`), Diskusi Materi (`material_discussions`), dan Akses Perencanaan / RPP (`lesson_plans`)
 - **Siswa**
-  - [x] **Dashboard & Daftar Ujian Aktif:** asesmen `Publish` sesuai kelas aktif (`student_classes`) dengan jadwal server WIT
-  - [x] **Mesin Pengerjaan Ujian High-Concurrency:** timer sinkron server, `started_at = NOW()` sekali isi (idempoten), simpan jawaban ringan via `fetch` (`INSERT ... ON DUPLICATE KEY UPDATE` + `Session::writeClose()`), auto-submit dengan jeda acak 0–60 detik, penilaian PG 100% di server, dan tanpa pernah mengirim `correct_answer` ke browser saat ujian
-  - [x] **Riwayat Ujian, Lihat Nilai & Detail Pembahasan:** gerbang server ketat (PG tampil setelah `waktu selesai + 5 menit` & `Selesai`; Non-PG tampil setelah `Sudah Dinilai`)
+  - [x] **Dashboard & Daftar Ujian Aktif:** asesmen `Publish` sesuai kelas aktif (`student_classes`) dengan jadwal server WIT (paginasi 10/hal)
+  - [x] **Mesin Pengerjaan Ujian High-Concurrency + Pengawas Fokus:** timer sinkron server, `started_at = NOW()` sekali isi, auto-save `fetch` (`INSERT ... ON DUPLICATE KEY UPDATE` + `Session::writeClose()`), **Gerbang Layar Penuh & deteksi keluar fullscreen/pindah tab/pindah aplikasi** (maks 2x peringatan, pelanggaran ke-3 otomatis selesai di server), auto-submit jitter acak 0–60 detik, penilaian PG 100% di server, dan nol `correct_answer` di browser saat ujian
+  - [x] **Riwayat Ujian, Lihat Nilai & Detail Pembahasan:** gerbang server ketat (PG tampil setelah `waktu selesai + 5 menit` & `Selesai`; Non-PG tampil setelah `Sudah Dinilai`), paginasi 12/hal
   - [ ] Materi Pembelajaran (`teaching_materials` + `material_views`) dan Diskusi Saya (`material_discussions`)
 
 ---
@@ -119,6 +120,8 @@ Browser → public/index.php → routes/web.php → Router
    DB_USER=root
    DB_PASS=
    DB_NAME=lms_school_db
+   # Opsional jika server di balik reverse proxy/Cloudflare non-localhost (pisah koma):
+   # TRUSTED_PROXIES=10.0.0.1,10.0.0.2
    ```
 3. **Siapkan database MySQL:**
    Buat database `lms_school_db` (charset `utf8mb4`), lalu impor struktur tabel dari `database/migration/schema.sql`.
