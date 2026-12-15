@@ -9,7 +9,9 @@ $totalPoints = array_reduce($items, static fn ($sum, $it) => $sum + (float) ($it
 ?>
 
 <!-- main start -->
-<main class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300" x-data="{ modalAddSoal: false, searchBank: '' }">
+<main class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300"
+      x-data="{ modalAddSoal: false, modalPublish: false, searchBank: '' }"
+      @keydown.window.escape="modalAddSoal = false; modalPublish = false">
     <div class="p-4 sm:p-6 lg:p-8 space-y-6">
 
         <!-- HEADER INFO ASESMEN -->
@@ -43,12 +45,12 @@ $totalPoints = array_reduce($items, static fn ($sum, $it) => $sum + (float) ($it
                     <button type="button" @click="modalAddSoal = true" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
                         <i class="ri-add-line"></i> Pilih dari Bank Soal
                     </button>
-                    <form action="<?= e(base_url('/guru/daftar-asesmen/publish/' . (int) $assessment['id'])) ?>" method="POST" onsubmit="return confirm('Publikasikan asesmen ini? Setelah Publish, soal dan jadwal tidak dapat diubah.');">
-                        <?= csrf_field() ?>
-                        <button type="submit" <?= count($items) < 1 ? 'disabled' : '' ?> class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
-                            <i class="ri-send-plane-fill"></i> Publish Asesmen
-                        </button>
-                    </form>
+                    <button type="button"
+                            @click="modalPublish = true"
+                            <?= count($items) < 1 ? 'disabled title="Tambahkan minimal 1 soal terlebih dahulu"' : '' ?>
+                            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                        <i class="ri-send-plane-fill"></i> Publish Asesmen
+                    </button>
                 <?php else: ?>
                     <a href="<?= e(base_url('/guru/monitoring-ujian/' . (int) $assessment['id'])) ?>" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5">
                         <i class="ri-live-line"></i> Monitoring Ujian
@@ -180,6 +182,40 @@ $totalPoints = array_reduce($items, static fn ($sum, $it) => $sum + (float) ($it
             </div>
         </form>
     </div>
+    <!-- MODAL KONFIRMASI PUBLISH ASESMEN -->
+    <div x-show="modalPublish" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div @click.outside="modalPublish = false" class="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-6 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <i class="ri-send-plane-fill text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-800 dark:text-white">Publikasikan Asesmen?</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Setelah berstatus <strong>Publish</strong>, daftar soal, bobot poin, dan jadwal tidak dapat diubah lagi.
+                    </p>
+                </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700 p-3.5 text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
+                <p><span class="text-slate-400">Judul:</span> <strong class="text-slate-800 dark:text-white"><?= e($assessment['title'] ?? '-') ?></strong></p>
+                <p><span class="text-slate-400">Kelas & Mapel:</span> <strong><?= e(($assessment['subject_name'] ?? '-') . ' · Kelas ' . ($assessment['class_name'] ?? '-')) ?></strong></p>
+                <p><span class="text-slate-400">Jadwal:</span> <strong><?= e($assessment['start_time'] ?? '-') ?> s/d <?= e($assessment['end_time'] ?? '-') ?> WIT</strong> (<?= (int) ($assessment['duration_minutes'] ?? 0) ?> menit)</p>
+                <p><span class="text-slate-400">Jumlah Soal:</span> <strong><?= count($items) ?> soal</strong> (<?= number_format($totalPoints, 2) ?> poin)</p>
+            </div>
+
+            <form action="<?= e(base_url('/guru/daftar-asesmen/publish/' . (int) $assessment['id'])) ?>" method="POST" class="flex items-center justify-end gap-2 pt-1">
+                <?= csrf_field() ?>
+                <button type="button" @click="modalPublish = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700">
+                    Batal
+                </button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                    <i class="ri-check-line text-base"></i> Ya, Publikasikan
+                </button>
+            </form>
+        </div>
+    </div>
+
     <?php endif; ?>
 </main>
 <!-- main end -->

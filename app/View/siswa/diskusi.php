@@ -9,7 +9,8 @@ $flashSuccess = get_flash('success');
 $flashError = get_flash('error');
 ?>
 
-<main class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+<main class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300"
+      x-data="{ deleteCommentId: 0 }">
     <div class="p-4 sm:p-6 lg:p-8 space-y-6">
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -79,14 +80,9 @@ $flashError = get_flash('error');
                                     <i class="ri-chat-forward-line"></i> Buka Materi
                                 </a>
                                 <?php if ($isOwn): ?>
-                                    <form method="POST" action="<?= e(base_url('/siswa/diskusi/delete/' . (int) $d['id'])) ?>"
-                                          onsubmit="return confirm('Hapus komentar Anda?')">
-                                        <?= csrf_field() ?>
-                                        <input type="hidden" name="from_feed" value="1">
-                                        <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="Hapus">
-                                            <i class="ri-delete-bin-line text-base"></i>
-                                        </button>
-                                    </form>
+                                    <button type="button" @click="deleteCommentId = <?= (int) $d['id'] ?>" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer" title="Hapus">
+                                        <i class="ri-delete-bin-line text-base"></i>
+                                    </button>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -100,5 +96,18 @@ $flashError = get_flash('error');
                 <?php include dirname(__DIR__) . '/layouts/pagination.php'; ?>
             </div>
         <?php endif; ?>
+    </div>
+
+    <div x-show="deleteCommentId > 0" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <div @click.outside="deleteCommentId = 0" class="w-full max-w-sm bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-6 space-y-4">
+            <h3 class="text-base font-bold text-slate-800 dark:text-white">Hapus Komentar Anda?</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">Komentar yang dihapus tidak dapat dikembalikan.</p>
+            <form method="POST" :action="`<?= e(base_url('/siswa/diskusi/delete/')) ?>${deleteCommentId}`" class="flex justify-end gap-2">
+                <?= csrf_field() ?>
+                <input type="hidden" name="from_feed" value="1">
+                <button type="button" @click="deleteCommentId = 0" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 text-sm font-semibold text-slate-600 dark:text-slate-300">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Ya, Hapus</button>
+            </form>
+        </div>
     </div>
 </main>
