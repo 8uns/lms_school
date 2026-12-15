@@ -16,6 +16,7 @@ use App\Models\QuestionBankModel;
 use App\Models\StudentAnswerModel;
 use App\Services\AssessmentService;
 use App\Services\ExamService;
+use App\Services\ExcelExportService;
 use App\Services\PaginationHelper;
 use Config\Sidebar;
 
@@ -534,6 +535,52 @@ class GuruAssessmentController extends Controller
         }
 
         $this->renderDashboard('guru/daftar-nilai', $data);
+    }
+
+    public function exportNilai(string $assessmentId): void
+    {
+        $teacherId = (int) Session::get('user_id', 0);
+        $selectedId = (int) $assessmentId;
+        $assessment = $this->assessmentsModel->getByIdForTeacher($selectedId, $teacherId);
+        if (!$assessment) {
+            http_response_code(403);
+            View::renderPage('errors/403');
+            exit;
+        }
+
+        $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId, $selectedId);
+        $scores = $this->submissionModel->getStudentScoresPaginated($selectedId, $teacherId, 500, 0);
+
+        $headers = ['No', 'NISN', 'Nama Siswa', 'Status', 'Waktu Mulai', 'Waktu Kumpul', 'Nilai Akhir (0-100)'];
+        $rows = [];
+        $no = 1;
+        foreach ($scores as $s) {
+            $rows[] = [
+                $no++,
+                (string) ($s['nisn'] ?? '-'),
+                (string) ($s['student_name'] ?? '-'),
+                (string) ($s['status'] ?? 'Belum Dikerjakan'),
+                (string) ($s['started_at'] ?? '-'),
+                (string) ($s['submitted_at'] ?? '-'),
+                $s['total_score'] !== null ? round((float) $s['total_score'], 2) : '-',
+            ];
+        }
+
+        $this->accessLogModel->record($teacherId, "Mengekspor nilai Excel asesmen #{$selectedId} (" . count($rows) . ' siswa)');
+        $exporter = new ExcelExportService();
+        $baseName = 'Nilai-' . (string) ($assessment['class_name'] ?? 'Kelas') . '-' . (string) ($assessment['title'] ?? 'Asesmen');
+        $exporter->downloadXlsx(
+            $baseName,
+            'Daftar Nilai',
+            $headers,
+            $rows,
+            [
+                'DAFTAR NILAI ASESMEN — SMP NEGERI 1 HALMAHERA BARAT',
+                'Asesmen: ' . (string) ($assessment['title'] ?? '-') . ' (' . (string) ($assessment['assessment_type'] ?? '-') . ' · ' . (string) ($assessment['category'] ?? '-') . ')',
+                'Mapel & Kelas: ' . (string) ($assessment['subject_name'] ?? '-') . ' · Kelas ' . (string) ($assessment['class_name'] ?? '-') . ' · ' . (string) ($assessment['year_name'] ?? '-') . ' (' . (string) ($assessment['semester'] ?? '-') . ')',
+                'Dicetak pada: ' . date('d/m/Y H:i') . ' WIT',
+            ]
+        );
     }
 
     public function studentAnswerDetail(string $submissionId): void

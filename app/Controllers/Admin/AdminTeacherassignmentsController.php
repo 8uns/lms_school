@@ -120,4 +120,28 @@ class AdminTeacherassignmentsController extends Controller
         }
         $this->redirect('/admin/penugasan-guru');
     }
+
+    public function duplicatePenugasan(): void
+    {
+        $sourceAyId = $this->request->postInt('source_academic_year_id');
+        $targetAyId = $this->request->postInt('target_academic_year_id');
+
+        if ($sourceAyId <= 0 || $targetAyId <= 0 || $sourceAyId === $targetAyId) {
+            Session::setFlash('error_message', 'Pilih periode semester sumber dan tujuan yang berbeda.');
+            $this->redirect('/admin/penugasan-guru' . ($targetAyId > 0 ? '/' . $targetAyId : ''));
+        }
+
+        $copied = $this->teacherassignmentsModel->duplicateFromAcademicYear($sourceAyId, $targetAyId);
+        if ($copied > 0) {
+            $this->accessLogModel->record(
+                (int) Session::get('user_id'),
+                "Menduplikasi {$copied} penugasan guru dari TA #{$sourceAyId} ke TA #{$targetAyId}"
+            );
+            Session::setFlash('success_message', "Berhasil menduplikasi {$copied} penugasan guru ke semester tujuan (duplikat otomatis dilewati).");
+        } else {
+            Session::setFlash('error_message', 'Tidak ada penugasan baru yang disalin (semester sumber kosong atau seluruh penugasan sudah ada di semester tujuan).');
+        }
+
+        $this->redirect('/admin/penugasan-guru/' . $targetAyId);
+    }
 }

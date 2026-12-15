@@ -1,6 +1,6 @@
 {
-  "version": "1.2",
-  "updated_at": "15 Desember 2026",
+  "version": "1.3",
+  "updated_at": "16 Desember 2026",
   "timezone_note": "Seluruh jadwal ujian dan pencatatan waktu menggunakan zona waktu WIT (Asia/Jayapura, UTC+9) langsung dari server.",
   "common": {
     "title": "Panduan Umum",
@@ -117,7 +117,8 @@
             "Klik kelas untuk melihat daftar anggota kelas atau mengeluarkan siswa yang pindah."
           ],
           "tips": [
-            "Jika siswa melapor ujian tidak muncul, periksa kembali apakah siswa sudah masuk Rombel pada semester aktif."
+            "Jika siswa melapor ujian tidak muncul, periksa kembali apakah siswa sudah masuk Rombel pada semester aktif.",
+            "Saat pergantian semester, klik tombol Duplikasi Semester untuk menyalin seluruh rombel dari semester sebelumnya secara cepat tanpa membuat duplikat."
           ]
         },
         {
@@ -132,7 +133,8 @@
             "Setelah penugasan tersimpan, guru tersebut langsung dapat membuat Bank Soal dan Asesmen untuk kelas terkait."
           ],
           "tips": [
-            "Penugasan ganda (guru, mapel, kelas, dan semester yang sama persis) dicegah otomatis oleh sistem."
+            "Penugasan ganda (guru, mapel, kelas, dan semester yang sama persis) dicegah otomatis oleh sistem.",
+            "Klik tombol Duplikasi pada halaman Penugasan Guru untuk menyalin daftar penugasan dari semester sebelumnya ke semester baru."
           ]
         },
         {
@@ -149,6 +151,19 @@
           "tips": [
             "Dokumen RPP disimpan di direktori privat server dan otomatis hanya bisa diunduh oleh guru yang mengampu mata pelajaran tersebut pada semester terkait."
           ]
+        },
+        {
+          "id": "admin-rekap-ekspor",
+          "title": "7. Rekapitulasi Data & Ekspor Excel / CSV",
+          "icon": "ri-file-excel-2-line",
+          "badge": "Laporan",
+          "summary": "Pantau statistik jumlah siswa per tingkat/kelas pada tiap semester dan ekspor ke Excel (.xlsx) atau CSV.",
+          "steps": [
+            "Buka menu Rekapitulasi Data (/admin/rekap-data) untuk melihat ringkasan jumlah siswa, guru, kelas, mapel, dan sebaran siswa per tingkat (VII, VIII, IX) serta per kelas.",
+            "Saring data berdasarkan Semester (T.A.), Kelas, atau pencarian nama/NISN (paginasi 15 data/halaman).",
+            "Klik Ekspor Excel (.xlsx) atau Ekspor CSV untuk mengunduh laporan sesuai filter yang sedang aktif."
+          ],
+          "tips": []
         }
       ],
       "faq": [
@@ -246,7 +261,8 @@
           "steps": [
             "Buka menu Daftar Nilai (/guru/daftar-nilai) untuk melihat ringkasan setiap asesmen yang sudah dipublikasikan.",
             "Klik Lihat Siswa pada asesmen yang diinginkan untuk membuka tabel nilai seluruh anggota kelas.",
-            "Klik Lihat Jawaban pada baris siswa mana pun (baik Pilihan Ganda maupun Esai/Portofolio/Proyek) untuk melihat rincian jawaban siswa, perbandingan dengan kunci jawaban, jumlah benar/salah, dan poin per soal."
+            "Klik Lihat Jawaban pada baris siswa mana pun (baik Pilihan Ganda maupun Esai/Portofolio/Proyek) untuk melihat rincian jawaban siswa, perbandingan dengan kunci jawaban, jumlah benar/salah, dan poin per soal.",
+            "Klik tombol Ekspor Excel (.xlsx) di pojok kanan atas detail nilai kelas untuk mengunduh rekap nilai seluruh siswa dalam format Microsoft Excel."
           ],
           "tips": [
             "Untuk kategori Pilihan Ganda, status Selesai sudah diperlakukan sebagai nilai akhir."

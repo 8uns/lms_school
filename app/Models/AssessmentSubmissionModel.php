@@ -614,7 +614,7 @@ class AssessmentSubmissionModel
 
     public function getStudentScoresPaginated(int $assessmentId, int $teacherId, int $limit = 15, int $offset = 0): array
     {
-        $limit = max(1, min(50, $limit));
+        $limit = max(1, min(500, $limit));
         $offset = max(0, $offset);
         $stmt = $this->db->prepare(
             "SELECT u.id AS student_id, u.username AS nisn, u.full_name AS student_name,

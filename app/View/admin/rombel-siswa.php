@@ -20,8 +20,8 @@ $avgStudents = $totalClasses > 0 ? round($totalStudents / $totalClasses) : 0;
 <!-- main start -->
 <main 
     class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300"
-    x-data="{ search: '' }"
-    @keydown.window.escape="search = ''">
+    x-data="{ search: '', modalDup: false }"
+    @keydown.window.escape="search = ''; modalDup = false">
     
     <div class="p-4 sm:p-6 lg:p-8 space-y-6">
 
@@ -97,7 +97,7 @@ $avgStudents = $totalClasses > 0 ? round($totalStudents / $totalClasses) : 0;
                     </div>
                 </div>
 
-                <!-- ACTION CONTROLS: INPUT SEARCH -->
+                <!-- ACTION CONTROLS: INPUT SEARCH & DUPLIKASI -->
                 <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
                     <div class="relative w-full sm:w-64">
                         <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-base"></i>
@@ -108,6 +108,13 @@ $avgStudents = $totalClasses > 0 ? round($totalStudents / $totalClasses) : 0;
                             class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-normal"
                         />
                     </div>
+                    <?php if (count($data['academic_years'] ?? []) >= 2): ?>
+                        <button type="button" @click="modalDup = true"
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs sm:text-sm font-bold cursor-pointer transition-colors shrink-0">
+                            <i class="ri-file-copy-line text-base"></i>
+                            <span>Duplikasi Semester</span>
+                        </button>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -167,6 +174,47 @@ $avgStudents = $totalClasses > 0 ? round($totalStudents / $totalClasses) : 0;
 
         </div>
 
+    </div>
+
+    <!-- MODAL DUPLIKASI ROMBEL ANTAR SEMESTER -->
+    <div x-show="modalDup" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div @click.outside="modalDup = false" class="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-800 dark:text-white">Duplikasi Rombel Siswa</h3>
+                <button type="button" @click="modalDup = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"><i class="ri-close-line text-xl"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Salin seluruh anggota rombel siswa aktif dari semester sumber ke semester tujuan. Siswa yang sudah terdaftar di semester tujuan otomatis dilewati (tidak ganda).
+            </p>
+            <form method="POST" action="<?= e(base_url('/admin/rombel-siswa/duplicate')) ?>" class="space-y-4">
+                <?= csrf_field() ?>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Salin Dari Semester (Sumber) *</label>
+                    <select name="source_academic_year_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-sm text-slate-800 dark:text-slate-100">
+                        <option value="">-- Pilih Semester Sumber --</option>
+                        <?php foreach (($data['academic_years'] ?? []) as $val): ?>
+                            <?php if ((int) $val['id'] !== (int) ($data['academic_year_id'] ?? 0)): ?>
+                                <option value="<?= (int) $val['id'] ?>">T.A. <?= e($val['year_name'] . ' - ' . $val['semester']) ?></option>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Ke Semester (Tujuan) *</label>
+                    <select name="target_academic_year_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-sm text-slate-800 dark:text-slate-100">
+                        <?php foreach (($data['academic_years'] ?? []) as $val): ?>
+                            <option value="<?= (int) $val['id'] ?>" <?= (int) $val['id'] === (int) ($data['academic_year_id'] ?? 0) ? 'selected' : '' ?>>
+                                T.A. <?= e($val['year_name'] . ' - ' . $val['semester']) ?><?= !empty($val['is_active']) ? ' (Aktif)' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="modalDup = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer">Duplikasi Sekarang</button>
+                </div>
+            </form>
+        </div>
     </div>
 </main>
 <!-- main end -->

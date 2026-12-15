@@ -288,4 +288,104 @@ class StudentclassesModel
             return false;
         }
     }
+
+    /**
+     * Duplikasi seluruh rombel siswa aktif dari satu semester ke semester lain (idempoten via UNIQUE).
+     */
+    public function duplicateFromAcademicYear(int $sourceAyId, int $targetAyId): int
+    {
+        if ($sourceAyId <= 0 || $targetAyId <= 0 || $sourceAyId === $targetAyId) {
+            return 0;
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "INSERT IGNORE INTO student_classes (student_id, classroom_id, academic_year_id)
+                 SELECT sc.student_id, sc.classroom_id, ?
+                 FROM student_classes sc
+                 JOIN users u ON sc.student_id = u.id AND u.is_deleted = 0 AND u.role = 'Siswa'
+                 JOIN classrooms c ON sc.classroom_id = c.id AND c.is_deleted = 0
+                 JOIN academic_years ay ON sc.academic_year_id = ay.id AND ay.is_deleted = 0
+                 WHERE sc.academic_year_id = ?"
+            );
+            $stmt->execute([$targetAyId, $sourceAyId]);
+            return $stmt->rowCount();
+        } catch (\PDOException $e) {
+            error_log('StudentclassesModel::duplicateFromAcademicYear gagal: ' . $e->getCode());
+            return 0;
+        }
+    }
+
+    public function countRecapStudentsFiltered(int $academicYearId, int $classroomId = 0, string $search = ''): int
+    {
+        if ($academicYearId <= 0) {
+            return 0;
+        }
+        $sql = "SELECT COUNT(*)
+                FROM student_classes sc
+                JOIN users u ON sc.student_id = u.id AND u.is_deleted = 0 AND u.role = 'Siswa'
+                JOIN classrooms c ON sc.classroom_id = c.id AND c.is_deleted = 0
+                JOIN academic_years ay ON sc.academic_year_id = ay.id AND ay.is_deleted = 0
+                WHERE sc.academic_year_id = ?";
+        $params = [$academicYearId];
+        if ($classroomId > 0) {
+            $sql .= ' AND sc.classroom_id = ?';
+            $params[] = $classroomId;
+        }
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (u.full_name LIKE ? OR u.username LIKE ? OR c.class_name LIKE ?)';
+            array_push($params, $like, $like, $like);
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getRecapStudentsPaginated(
+        int $academicYearId,
+        int $limit = 15,
+        int $offset = 0,
+        int $classroomId = 0,
+        string $search = ''
+    ): array {
+        if ($academicYearId <= 0) {
+            return [];
+        }
+        $limit = max(1, min(2000, $limit));
+        $offset = max(0, $offset);
+
+        $sql = "SELECT u.username AS nisn, u.full_name, c.class_name, ay.year_name, ay.semester
+                FROM student_classes sc
+                JOIN users u ON sc.student_id = u.id AND u.is_deleted = 0 AND u.role = 'Siswa'
+                JOIN classrooms c ON sc.classroom_id = c.id AND c.is_deleted = 0
+                JOIN academic_years ay ON sc.academic_year_id = ay.id AND ay.is_deleted = 0
+                WHERE sc.academic_year_id = ?";
+        $intParams = [$academicYearId];
+        $strParams = [];
+        if ($classroomId > 0) {
+            $sql .= ' AND sc.classroom_id = ?';
+            $intParams[] = $classroomId;
+        }
+        $search = trim($search);
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= ' AND (u.full_name LIKE ? OR u.username LIKE ? OR c.class_name LIKE ?)';
+            array_push($strParams, $like, $like, $like);
+        }
+        $sql .= ' ORDER BY c.class_name ASC, u.full_name ASC LIMIT ? OFFSET ?';
+        $stmt = $this->db->prepare($sql);
+        $idx = 1;
+        foreach ($intParams as $v) {
+            $stmt->bindValue($idx++, $v, \PDO::PARAM_INT);
+        }
+        foreach ($strParams as $v) {
+            $stmt->bindValue($idx++, $v, \PDO::PARAM_STR);
+        }
+        $stmt->bindValue($idx++, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue($idx, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
 }

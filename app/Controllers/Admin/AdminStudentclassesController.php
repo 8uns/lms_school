@@ -139,4 +139,28 @@ class AdminStudentclassesController extends Controller
         }
         $this->redirect('/admin/rombel-siswa');
     }
+
+    public function duplicateRombel(): void
+    {
+        $sourceAyId = $this->request->postInt('source_academic_year_id');
+        $targetAyId = $this->request->postInt('target_academic_year_id');
+
+        if ($sourceAyId <= 0 || $targetAyId <= 0 || $sourceAyId === $targetAyId) {
+            Session::setFlash('error_message', 'Pilih periode semester sumber dan tujuan yang berbeda.');
+            $this->redirect('/admin/rombel-siswa' . ($targetAyId > 0 ? '/' . $targetAyId : ''));
+        }
+
+        $copied = $this->studentclassesModel->duplicateFromAcademicYear($sourceAyId, $targetAyId);
+        if ($copied > 0) {
+            $this->accessLogModel->record(
+                (int) Session::get('user_id'),
+                "Menduplikasi {$copied} rombel siswa dari TA #{$sourceAyId} ke TA #{$targetAyId}"
+            );
+            Session::setFlash('success_message', "Berhasil menduplikasi {$copied} data rombel siswa ke semester tujuan (siswa yang sudah terdaftar otomatis dilewati).");
+        } else {
+            Session::setFlash('error_message', 'Tidak ada data rombel baru yang disalin (semester sumber kosong atau seluruh siswa sudah terdaftar di semester tujuan).');
+        }
+
+        $this->redirect('/admin/rombel-siswa/' . $targetAyId);
+    }
 }

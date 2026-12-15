@@ -15,6 +15,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
     x-data="{ 
         search: '',
         modaladd: false, 
+        modaldup: false,
         modaledit: false,
         modaldel: false,
         data: {
@@ -29,7 +30,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
             period_name : ''
         }
     }"
-    @keydown.window.escape="modaladd = false; modaledit = false; modaldel = false;">
+    @keydown.window.escape="modaladd = false; modaldup = false; modaledit = false; modaldel = false;">
 
     <div class="p-4 sm:p-6 lg:p-8 space-y-6">
 
@@ -130,6 +131,16 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                             Cari
                         </button>
                     </form>
+
+                    <?php if (count($data['academic_years'] ?? []) >= 2): ?>
+                        <button
+                            @click="modaldup = true"
+                            type="button"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 cursor-pointer border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-bold transition-all shrink-0">
+                            <i class="ri-file-copy-line text-base"></i>
+                            <span>Duplikasi</span>
+                        </button>
+                    <?php endif; ?>
 
                     <button
                         @click="modaladd = !modaladd"
@@ -441,6 +452,47 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
         </div>
     </div>
     <!-- END MODAL DELETE -->
+
+    <!-- MODAL DUPLIKASI PENUGASAN ANTAR SEMESTER -->
+    <div x-show="modaldup" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div @click.outside="modaldup = false" class="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-800 dark:text-white">Duplikasi Penugasan Guru</h3>
+                <button type="button" @click="modaldup = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"><i class="ri-close-line text-xl"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Salin seluruh penugasan guru aktif dari semester sumber ke semester tujuan. Kombinasi yang sudah terdaftar otomatis dilewati.
+            </p>
+            <form method="POST" action="<?= e(base_url('/admin/penugasan-guru/duplicate')) ?>" class="space-y-4">
+                <?= csrf_field() ?>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Salin Dari Semester (Sumber) *</label>
+                    <select name="source_academic_year_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-sm text-slate-800 dark:text-slate-100">
+                        <option value="">-- Pilih Semester Sumber --</option>
+                        <?php foreach (($data['academic_years'] ?? []) as $val): ?>
+                            <?php if ((int) $val['id'] !== (int) ($data['academic_year_id'] ?? 0)): ?>
+                                <option value="<?= (int) $val['id'] ?>">T.A. <?= e($val['year_name'] . ' - ' . $val['semester']) ?></option>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Ke Semester (Tujuan) *</label>
+                    <select name="target_academic_year_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-sm text-slate-800 dark:text-slate-100">
+                        <?php foreach (($data['academic_years'] ?? []) as $val): ?>
+                            <option value="<?= (int) $val['id'] ?>" <?= (int) $val['id'] === (int) ($data['academic_year_id'] ?? 0) ? 'selected' : '' ?>>
+                                T.A. <?= e($val['year_name'] . ' - ' . $val['semester']) ?><?= !empty($val['is_active']) ? ' (Aktif)' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="modaldup = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer">Duplikasi Sekarang</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 </main>
 <!-- main end -->

@@ -286,4 +286,32 @@ class TeacherassignmentsModel
         ]);
         return (bool) $stmt->fetchColumn();
     }
+
+    /**
+     * Duplikasi penugasan guru aktif dari satu semester ke semester lain (idempoten via UNIQUE).
+     */
+    public function duplicateFromAcademicYear(int $sourceAyId, int $targetAyId): int
+    {
+        if ($sourceAyId <= 0 || $targetAyId <= 0 || $sourceAyId === $targetAyId) {
+            return 0;
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "INSERT IGNORE INTO teacher_assignments (teacher_id, subject_id, classroom_id, academic_year_id)
+                 SELECT ta.teacher_id, ta.subject_id, ta.classroom_id, ?
+                 FROM teacher_assignments ta
+                 JOIN users u ON ta.teacher_id = u.id AND u.is_deleted = 0 AND u.role = 'Guru'
+                 JOIN subjects s ON ta.subject_id = s.id AND s.is_deleted = 0
+                 JOIN classrooms c ON ta.classroom_id = c.id AND c.is_deleted = 0
+                 JOIN academic_years ay ON ta.academic_year_id = ay.id AND ay.is_deleted = 0
+                 WHERE ta.academic_year_id = ?"
+            );
+            $stmt->execute([$targetAyId, $sourceAyId]);
+            return $stmt->rowCount();
+        } catch (\PDOException $e) {
+            error_log('TeacherassignmentsModel::duplicateFromAcademicYear gagal: ' . $e->getCode());
+            return 0;
+        }
+    }
 }
