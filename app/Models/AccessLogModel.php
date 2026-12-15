@@ -22,8 +22,19 @@ class AccessLogModel
     public function record(?int $userId, string $action): void
     {
         try {
-            $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
-            if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $remoteAddr = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+            $ip = $remoteAddr;
+            $trustedProxies = ['127.0.0.1', '::1'];
+            $envProxies = trim((string) ($_ENV['TRUSTED_PROXIES'] ?? ''));
+            if ($envProxies !== '') {
+                foreach (explode(',', $envProxies) as $p) {
+                    $p = trim($p);
+                    if ($p !== '') {
+                        $trustedProxies[] = $p;
+                    }
+                }
+            }
+            if (in_array($remoteAddr, $trustedProxies, true) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
                 $forwarded = explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR']);
                 $candidate = trim($forwarded[0]);
                 if (filter_var($candidate, FILTER_VALIDATE_IP)) {

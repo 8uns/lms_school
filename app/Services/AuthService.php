@@ -12,7 +12,12 @@ use Config\Auth as AuthConfig;
 class AuthService
 {
     private const MAX_LOGIN_ATTEMPTS = 5;
+    private const MAX_IP_ATTEMPTS = 25;
     private const LOCKOUT_SECONDS = 300; // 5 menit
+    private const MAX_USERNAME_LENGTH = 50;
+    private const MAX_PASSWORD_LENGTH = 128;
+    // Hash bcrypt dummy untuk menjaga waktu verifikasi seragam saat username tidak ditemukan (cegah timing enumeration)
+    private const DUMMY_BCRYPT_HASH = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
 
     private UserModel $userModel;
     private AccessLogModel $accessLogModel;
@@ -25,16 +30,47 @@ class AuthService
         $this->rateLimitDir = dirname(__DIR__, 2) . '/storage/cache/login_attempts';
     }
 
+    private function resolveClientIp(): string
+    {
+        $remoteAddr = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        $trustedProxies = ['127.0.0.1', '::1'];
+        $envProxies = trim((string) ($_ENV['TRUSTED_PROXIES'] ?? ''));
+        if ($envProxies !== '') {
+            foreach (explode(',', $envProxies) as $p) {
+                $p = trim($p);
+                if ($p !== '') {
+                    $trustedProxies[] = $p;
+                }
+            }
+        }
+
+        if (in_array($remoteAddr, $trustedProxies, true) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $forwarded = explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR']);
+            $candidate = trim($forwarded[0]);
+            if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+                return $candidate;
+            }
+        }
+
+        return $remoteAddr;
+    }
+
     private function rateLimitFile(string $username): string
     {
-        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
-        $key = hash('sha256', $ip . '|' . strtolower(trim($username)));
+        $ip = $this->resolveClientIp();
+        $key = hash('sha256', 'user|' . $ip . '|' . strtolower(trim($username)));
         return $this->rateLimitDir . '/' . $key . '.json';
     }
 
-    public function isRateLimited(string $username): bool
+    private function ipRateLimitFile(): string
     {
-        $file = $this->rateLimitFile($username);
+        $ip = $this->resolveClientIp();
+        $key = hash('sha256', 'ip|' . $ip);
+        return $this->rateLimitDir . '/' . $key . '.json';
+    }
+
+    private function isFileLocked(string $file): bool
+    {
         if (!is_file($file)) {
             return false;
         }
@@ -50,7 +86,6 @@ class AuthService
             return true;
         }
 
-        // Bersihkan jika sudah melewati jendela lockout
         $firstAttempt = (int) ($data['first_attempt'] ?? 0);
         if ($now - $firstAttempt > self::LOCKOUT_SECONDS) {
             @unlink($file);
@@ -60,13 +95,12 @@ class AuthService
         return false;
     }
 
-    private function recordFailedAttempt(string $username): void
+    private function incrementRateLimitFile(string $file, int $maxAttempts): void
     {
         if (!is_dir($this->rateLimitDir)) {
             @mkdir($this->rateLimitDir, 0750, true);
         }
 
-        $file = $this->rateLimitFile($username);
         $now = time();
         $data = is_file($file) ? json_decode((string) @file_get_contents($file), true) : null;
 
@@ -79,11 +113,23 @@ class AuthService
         }
 
         $data['count'] = (int) $data['count'] + 1;
-        if ($data['count'] >= self::MAX_LOGIN_ATTEMPTS) {
+        if ($data['count'] >= $maxAttempts) {
             $data['locked_until'] = $now + self::LOCKOUT_SECONDS;
         }
 
         @file_put_contents($file, json_encode($data), LOCK_EX);
+    }
+
+    public function isRateLimited(string $username): bool
+    {
+        return $this->isFileLocked($this->rateLimitFile($username))
+            || $this->isFileLocked($this->ipRateLimitFile());
+    }
+
+    private function recordFailedAttempt(string $username): void
+    {
+        $this->incrementRateLimitFile($this->rateLimitFile($username), self::MAX_LOGIN_ATTEMPTS);
+        $this->incrementRateLimitFile($this->ipRateLimitFile(), self::MAX_IP_ATTEMPTS);
     }
 
     private function clearFailedAttempts(string $username): void
@@ -102,6 +148,11 @@ class AuthService
             return ['success' => false, 'message' => 'Username dan password wajib diisi.'];
         }
 
+        // Batasi panjang input untuk mencegah DoS pada proses hashing bcrypt
+        if (mb_strlen($username, 'UTF-8') > self::MAX_USERNAME_LENGTH || strlen($password) > self::MAX_PASSWORD_LENGTH) {
+            return ['success' => false, 'message' => 'Username atau Password salah!'];
+        }
+
         if ($this->isRateLimited($username)) {
             return [
                 'success' => false,
@@ -110,8 +161,10 @@ class AuthService
         }
 
         $user = $this->userModel->findByUsername($username);
+        $hashToVerify = ($user && !empty($user['password'])) ? (string) $user['password'] : self::DUMMY_BCRYPT_HASH;
+        $passwordOk = password_verify($password, $hashToVerify);
 
-        if ($user && password_verify($password, (string) $user['password'])) {
+        if ($user && $passwordOk) {
             $this->clearFailedAttempts($username);
 
             // Mulai sesi terlebih dahulu lalu regenerasi ID sesi untuk mencegah Session Fixation
@@ -154,6 +207,10 @@ class AuthService
 
         if (strlen($password) < $minLength) {
             $errors[] = "Password minimal {$minLength} karakter";
+        }
+
+        if (strlen($password) > self::MAX_PASSWORD_LENGTH) {
+            $errors[] = 'Password maksimal ' . self::MAX_PASSWORD_LENGTH . ' karakter';
         }
 
         if (!preg_match('/[A-Z]/', $password)) {

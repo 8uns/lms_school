@@ -47,6 +47,8 @@
                                 required 
                                 type="text" 
                                 name="username" 
+                                maxlength="50"
+                                autocomplete="username"
                                 placeholder="Masukkan username..." 
                                 class="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-2xl text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 dark:focus:border-sky-400 transition-all font-normal"
                             >
@@ -62,6 +64,8 @@
                                 required 
                                 type="password" 
                                 name="password" 
+                                maxlength="128"
+                                autocomplete="current-password"
                                 placeholder="••••••••" 
                                 class="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-2xl text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 dark:focus:border-sky-400 transition-all font-normal"
                             >

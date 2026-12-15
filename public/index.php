@@ -24,10 +24,34 @@ ini_set('display_errors', $isProduction ? '0' : '1');
 ini_set('log_errors', '1');
 ini_set('error_log', $logFile);
 
-// Header keamanan dasar
+// Header keamanan & pencegahan cache halaman sensitif (komputer lab bersama)
+header_remove('X-Powered-By');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+header('Cache-Control: no-store, no-cache, must-revalidate, private');
+header('Pragma: no-cache');
+header(
+    "Content-Security-Policy: default-src 'self'; "
+    . "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+    . "style-src 'self' 'unsafe-inline'; "
+    . "img-src 'self' data:; "
+    . "font-src 'self' data:; "
+    . "connect-src 'self'; "
+    . "frame-ancestors 'self'; "
+    . "base-uri 'self'; "
+    . "form-action 'self'"
+);
+
+$isHttpsRequest = (
+    (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
+    || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
+);
+if ($isProduction && $isHttpsRequest) {
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+}
 
 // Penanganan exception global agar detail internal tidak bocor di produksi
 set_exception_handler(static function (\Throwable $e) use ($isProduction, $logFile): void {

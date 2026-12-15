@@ -31,7 +31,7 @@
                 </div>
                 <h2 class="font-bold text-2xl text-slate-800 dark:text-white transition-colors">Ganti Password</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 transition-colors">
-                    <?= htmlspecialchars($full_name ?? 'Pengguna') ?> — akun akan diarahkan ke halaman utama
+                    <?= e($full_name ?? 'Pengguna') ?> — akun akan diarahkan ke halaman utama
                 </p>
             </div>
 
@@ -45,7 +45,7 @@
                             <?php foreach ($errors as $error): ?>
                                 <li class="text-sm text-rose-600 dark:text-rose-400 flex items-center gap-2">
                                     <i class="ri-error-warning-line text-xs"></i>
-                                    <?= htmlspecialchars($error) ?>
+                                    <?= e($error) ?>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
@@ -64,6 +64,7 @@
                             required
                             type="password"
                             name="password"
+                            maxlength="128"
                             autocomplete="new-password"
                             placeholder="••••••••"
                             class="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-2xl text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 dark:focus:border-sky-400 transition-all font-normal"
@@ -82,6 +83,7 @@
                             required
                             type="password"
                             name="confirm_password"
+                            maxlength="128"
                             autocomplete="new-password"
                             placeholder="••••••••"
                             class="w-full h-11 pl-10 pr-4 bg-slate-50 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-2xl text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 dark:focus:border-sky-400 transition-all font-normal"

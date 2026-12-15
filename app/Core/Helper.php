@@ -13,6 +13,24 @@ class Helper
      */
     public static function baseUrl(string $path = ''): string
     {
+        $appConfig = App::get();
+        $isProduction = ($appConfig['env'] ?? 'production') === 'production';
+        $configured = trim((string) ($appConfig['base_url'] ?? ''));
+
+        // Di produksi, wajib prioritaskan APP_URL dari .env untuk mencegah Host Header Injection
+        if ($isProduction && $configured !== '' && filter_var($configured, FILTER_VALIDATE_URL)) {
+            $scheme = strtolower((string) parse_url($configured, PHP_URL_SCHEME));
+            if (in_array($scheme, ['http', 'https'], true)) {
+                $baseUrl = rtrim($configured, '/');
+                return $path === '' ? $baseUrl : $baseUrl . '/' . ltrim($path, '/');
+            }
+        }
+
+        // Di produksi tanpa APP_URL valid, gunakan path relatif agar tidak mempercayai Host header klien
+        if ($isProduction) {
+            return $path === '' ? '/' : '/' . ltrim($path, '/');
+        }
+
         $isHttps = (
             (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
@@ -26,7 +44,6 @@ class Helper
             $script = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
             $baseUrl = $protocol . '://' . $host . ($script === '/' ? '' : rtrim($script, '/'));
         } else {
-            $configured = (string) (App::get()['base_url'] ?? '');
             $baseUrl = rtrim($configured, '/');
         }
 
