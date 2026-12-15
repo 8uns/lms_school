@@ -56,7 +56,7 @@ $lastBackupTime = (string) ($data['last_backup_time'] ?? 'Belum ada');
                         <p class="text-xs text-gray-400">Pengelola Sistem</p>
                     </div>
                     <div class="pt-4 border-t border-gray-100 dark:border-slate-700/60 mt-3">
-                        <a href="<?= e(base_url('/administrator/user/admin')) ?>" class="text-xs font-bold text-blue-600 hover:text-indigo-600 flex items-center gap-1 transition-colors">
+                        <a href="<?= e(base_url('/administrator/user/admin')) ?>" class="text-xs font-bold text-blue-600 dark:text-sky-400 hover:text-indigo-600 dark:hover:text-sky-300 flex items-center gap-1 transition-colors">
                             Kelola Admin <i class="ri-arrow-right-s-line"></i>
                         </a>
                     </div>
@@ -75,7 +75,7 @@ $lastBackupTime = (string) ($data['last_backup_time'] ?? 'Belum ada');
                         <p class="text-xs text-gray-400">Tenaga Pengajar</p>
                     </div>
                     <div class="pt-4 border-t border-gray-100 dark:border-slate-700/60 mt-3">
-                        <a href="<?= e(base_url('/admin/guru')) ?>" class="text-xs font-bold text-blue-600 hover:text-indigo-600 flex items-center gap-1 transition-colors">
+                        <a href="<?= e(base_url('/admin/guru')) ?>" class="text-xs font-bold text-blue-600 dark:text-sky-400 hover:text-indigo-600 dark:hover:text-sky-300 flex items-center gap-1 transition-colors">
                             Kelola Guru <i class="ri-arrow-right-s-line"></i>
                         </a>
                     </div>
@@ -94,7 +94,7 @@ $lastBackupTime = (string) ($data['last_backup_time'] ?? 'Belum ada');
                         <p class="text-xs text-gray-400">Peserta Didik Aktif</p>
                     </div>
                     <div class="pt-4 border-t border-gray-100 dark:border-slate-700/60 mt-3">
-                        <a href="<?= e(base_url('/admin/siswa')) ?>" class="text-xs font-bold text-blue-600 hover:text-indigo-600 flex items-center gap-1 transition-colors">
+                        <a href="<?= e(base_url('/admin/siswa')) ?>" class="text-xs font-bold text-blue-600 dark:text-sky-400 hover:text-indigo-600 dark:hover:text-sky-300 flex items-center gap-1 transition-colors">
                             Kelola Siswa <i class="ri-arrow-right-s-line"></i>
                         </a>
                     </div>
@@ -124,49 +124,49 @@ $lastBackupTime = (string) ($data['last_backup_time'] ?? 'Belum ada');
             <!-- AKSES PINTAS MODUL -->
             <div class="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700/60">
                 <div class="font-bold py-6 px-6 sm:px-10 border-b border-gray-200 dark:border-slate-700">
-                    <h6 class="text-lg">Akses Pintas Modul</h6>
+                    <h6 class="text-lg text-gray-800 dark:text-white">Akses Pintas Modul</h6>
                     <p class="text-xs text-gray-400 font-normal mt-1">Navigasi cepat ke area manajemen penting</p>
                 </div>
                 <div class="p-6 sm:p-10">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <a href="<?= e(base_url('/administrator/user/admin')) ?>" class="p-4 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-blue-500 hover:shadow-xs transition-all flex items-center justify-between group">
+                        <a href="<?= e(base_url('/administrator/user/admin')) ?>" class="p-4 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-blue-500 dark:hover:border-sky-500 hover:bg-slate-50/50 dark:hover:bg-slate-700/30 hover:shadow-xs transition-all flex items-center justify-between group">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 bg-gray-100 dark:bg-slate-700/60 rounded-xl flex items-center justify-center text-gray-700 dark:text-slate-200 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                                     <i class="ri-user-settings-fill text-lg"></i>
                                 </div>
-                                <span class="text-sm font-bold text-gray-700 dark:text-slate-200 group-hover:text-blue-600 transition-colors">Kelola Admin</span>
+                                <span class="text-sm font-bold text-gray-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors">Kelola Admin</span>
                             </div>
-                            <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-blue-600 transition-colors"></i>
+                            <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors"></i>
                         </a>
 
-                        <a href="<?= e(base_url('/administrator/logs')) ?>" class="p-4 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-blue-500 hover:shadow-xs transition-all flex items-center justify-between group">
+                        <a href="<?= e(base_url('/administrator/logs')) ?>" class="p-4 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-blue-500 dark:hover:border-sky-500 hover:bg-slate-50/50 dark:hover:bg-slate-700/30 hover:shadow-xs transition-all flex items-center justify-between group">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 bg-gray-100 dark:bg-slate-700/60 rounded-xl flex items-center justify-center text-gray-700 dark:text-slate-200 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                                     <i class="ri-mac-fill text-lg"></i>
                                 </div>
-                                <span class="text-sm font-bold text-gray-700 dark:text-slate-200 group-hover:text-blue-600 transition-colors">Log Monitoring</span>
+                                <span class="text-sm font-bold text-gray-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors">Log Monitoring</span>
                             </div>
-                            <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-blue-600 transition-colors"></i>
+                            <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors"></i>
                         </a>
 
-                        <a href="<?= e(base_url('/admin/dashboard')) ?>" class="p-4 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-blue-500 hover:shadow-xs transition-all flex items-center justify-between group">
+                        <a href="<?= e(base_url('/admin/dashboard')) ?>" class="p-4 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-blue-500 dark:hover:border-sky-500 hover:bg-slate-50/50 dark:hover:bg-slate-700/30 hover:shadow-xs transition-all flex items-center justify-between group">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 bg-gray-100 dark:bg-slate-700/60 rounded-xl flex items-center justify-center text-gray-700 dark:text-slate-200 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                                     <i class="ri-dashboard-fill text-lg"></i>
                                 </div>
-                                <span class="text-sm font-bold text-gray-700 dark:text-slate-200 group-hover:text-blue-600 transition-colors">Panel Akademik</span>
+                                <span class="text-sm font-bold text-gray-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors">Panel Akademik</span>
                             </div>
-                            <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-blue-600 transition-colors"></i>
+                            <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors"></i>
                         </a>
 
-                        <a href="<?= e(base_url('/admin/tahun-ajaran')) ?>" class="p-4 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-blue-500 hover:shadow-xs transition-all flex items-center justify-between group">
+                        <a href="<?= e(base_url('/admin/tahun-ajaran')) ?>" class="p-4 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-blue-500 dark:hover:border-sky-500 hover:bg-slate-50/50 dark:hover:bg-slate-700/30 hover:shadow-xs transition-all flex items-center justify-between group">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 bg-gray-100 dark:bg-slate-700/60 rounded-xl flex items-center justify-center text-gray-700 dark:text-slate-200 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                                     <i class="ri-calendar-fill text-lg"></i>
                                 </div>
-                                <span class="text-sm font-bold text-gray-700 dark:text-slate-200 group-hover:text-blue-600 transition-colors">Tahun Ajaran</span>
+                                <span class="text-sm font-bold text-gray-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors">Tahun Ajaran</span>
                             </div>
-                            <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-blue-600 transition-colors"></i>
+                            <i class="ri-arrow-right-s-line text-gray-400 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors"></i>
                         </a>
                     </div>
                 </div>
@@ -176,14 +176,14 @@ $lastBackupTime = (string) ($data['last_backup_time'] ?? 'Belum ada');
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                 <!-- TABEL LOG AKTIVITAS -->
-                <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 dark:border-slate-700/60 flex flex-col justify-between">
+                <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700/60 flex flex-col justify-between overflow-hidden">
                     <div>
                         <div class="font-bold py-6 px-6 sm:px-8 border-b border-gray-200 dark:border-slate-700 flex items-center justify-between">
                             <div>
-                                <h6 class="text-lg">Aktivitas Sistem Terbaru</h6>
+                                <h6 class="text-lg text-gray-800 dark:text-white">Aktivitas Sistem Terbaru</h6>
                                 <p class="text-xs text-gray-400 font-normal mt-1">Riwayat akses pengguna ke platform</p>
                             </div>
-                            <a href="<?= e(base_url('/administrator/logs')) ?>" class="text-xs font-bold text-blue-600 hover:text-indigo-600 flex items-center gap-1 transition-colors">
+                            <a href="<?= e(base_url('/administrator/logs')) ?>" class="text-xs font-bold text-blue-600 dark:text-sky-400 hover:text-indigo-600 dark:hover:text-sky-300 flex items-center gap-1 transition-colors">
                                 Lihat Semua <i class="ri-arrow-right-s-line"></i>
                             </a>
                         </div>

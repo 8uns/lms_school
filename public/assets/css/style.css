@@ -63,6 +63,7 @@
     --color-indigo-500: oklch(58.5% 0.233 277.117);
     --color-indigo-600: oklch(51.1% 0.262 276.966);
     --color-indigo-700: oklch(45.7% 0.24 277.023);
+    --color-indigo-800: oklch(39.8% 0.195 277.366);
     --color-indigo-950: oklch(25.7% 0.09 281.288);
     --color-violet-600: oklch(54.1% 0.281 293.009);
     --color-purple-50: oklch(97.7% 0.014 308.299);
@@ -2277,6 +2278,16 @@
       }
     }
   }
+  .hover\:bg-slate-50\/50 {
+    &:hover {
+      @media (hover: hover) {
+        background-color: color-mix(in srgb, oklch(98.4% 0.003 247.858) 50%, transparent);
+        @supports (color: color-mix(in lab, red, red)) {
+          background-color: color-mix(in oklab, var(--color-slate-50) 50%, transparent);
+        }
+      }
+    }
+  }
   .hover\:bg-slate-50\/60 {
     &:hover {
       @media (hover: hover) {
@@ -3016,6 +3027,14 @@
       border-color: var(--color-amber-800);
     }
   }
+  .dark\:border-amber-800\/60 {
+    &:where(.dark, .dark *) {
+      border-color: color-mix(in srgb, oklch(47.3% 0.137 46.201) 60%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-amber-800) 60%, transparent);
+      }
+    }
+  }
   .dark\:border-amber-800\/70 {
     &:where(.dark, .dark *) {
       border-color: color-mix(in srgb, oklch(47.3% 0.137 46.201) 70%, transparent);
@@ -3074,6 +3093,14 @@
       }
     }
   }
+  .dark\:border-indigo-800\/60 {
+    &:where(.dark, .dark *) {
+      border-color: color-mix(in srgb, oklch(39.8% 0.195 277.366) 60%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-indigo-800) 60%, transparent);
+      }
+    }
+  }
   .dark\:border-rose-700 {
     &:where(.dark, .dark *) {
       border-color: var(--color-rose-700);
@@ -3082,6 +3109,14 @@
   .dark\:border-rose-800 {
     &:where(.dark, .dark *) {
       border-color: var(--color-rose-800);
+    }
+  }
+  .dark\:border-rose-800\/60 {
+    &:where(.dark, .dark *) {
+      border-color: color-mix(in srgb, oklch(45.5% 0.188 13.697) 60%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-rose-800) 60%, transparent);
+      }
     }
   }
   .dark\:border-sky-500 {
@@ -3636,6 +3671,18 @@
       }
     }
   }
+  .dark\:hover\:border-amber-800\/60 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          border-color: color-mix(in srgb, oklch(47.3% 0.137 46.201) 60%, transparent);
+          @supports (color: color-mix(in lab, red, red)) {
+            border-color: color-mix(in oklab, var(--color-amber-800) 60%, transparent);
+          }
+        }
+      }
+    }
+  }
   .dark\:hover\:border-blue-700 {
     &:where(.dark, .dark *) {
       &:hover {
@@ -3702,6 +3749,18 @@
       }
     }
   }
+  .dark\:hover\:border-rose-800\/60 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          border-color: color-mix(in srgb, oklch(45.5% 0.188 13.697) 60%, transparent);
+          @supports (color: color-mix(in lab, red, red)) {
+            border-color: color-mix(in oklab, var(--color-rose-800) 60%, transparent);
+          }
+        }
+      }
+    }
+  }
   .dark\:hover\:border-sky-400 {
     &:where(.dark, .dark *) {
       &:hover {
@@ -3711,11 +3770,32 @@
       }
     }
   }
+  .dark\:hover\:border-sky-500 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          border-color: var(--color-sky-500);
+        }
+      }
+    }
+  }
   .dark\:hover\:border-sky-700 {
     &:where(.dark, .dark *) {
       &:hover {
         @media (hover: hover) {
           border-color: var(--color-sky-700);
+        }
+      }
+    }
+  }
+  .dark\:hover\:border-sky-800\/60 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          border-color: color-mix(in srgb, oklch(44.3% 0.11 240.79) 60%, transparent);
+          @supports (color: color-mix(in lab, red, red)) {
+            border-color: color-mix(in oklab, var(--color-sky-800) 60%, transparent);
+          }
         }
       }
     }
@@ -3837,6 +3917,18 @@
       }
     }
   }
+  .dark\:hover\:bg-sky-950\/40 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          background-color: color-mix(in srgb, oklch(29.3% 0.066 243.157) 40%, transparent);
+          @supports (color: color-mix(in lab, red, red)) {
+            background-color: color-mix(in oklab, var(--color-sky-950) 40%, transparent);
+          }
+        }
+      }
+    }
+  }
   .dark\:hover\:bg-sky-950\/70 {
     &:where(.dark, .dark *) {
       &:hover {
@@ -3950,6 +4042,15 @@
       &:hover {
         @media (hover: hover) {
           color: var(--color-rose-400);
+        }
+      }
+    }
+  }
+  .dark\:hover\:text-sky-300 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          color: var(--color-sky-300);
         }
       }
     }

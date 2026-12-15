@@ -52,7 +52,7 @@ foreach ($rawLogs as $row) {
                             <?= count(array_filter($normalizedLogs, fn($l) => strtolower($l['level']) === 'info')); ?>
                         </h4>
                     </div>
-                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shrink-0">
+                    <div class="w-12 h-12 bg-blue-50 dark:bg-sky-950/50 text-blue-600 dark:text-sky-400 rounded-2xl flex items-center justify-center shrink-0">
                         <i class="ri-information-line text-xl"></i>
                     </div>
                 </div>
@@ -60,11 +60,11 @@ foreach ($rawLogs as $row) {
                 <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-gray-100 dark:border-slate-700/60 shadow-xs flex items-center justify-between">
                     <div>
                         <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Peringatan</span>
-                        <h4 class="text-2xl font-bold text-amber-600 mt-1">
+                        <h4 class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
                             <?= count(array_filter($normalizedLogs, fn($l) => strtolower($l['level']) === 'warning')); ?>
                         </h4>
                     </div>
-                    <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center shrink-0">
+                    <div class="w-12 h-12 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 rounded-2xl flex items-center justify-center shrink-0">
                         <i class="ri-alert-line text-xl"></i>
                     </div>
                 </div>
@@ -72,11 +72,11 @@ foreach ($rawLogs as $row) {
                 <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-gray-100 dark:border-slate-700/60 shadow-xs flex items-center justify-between">
                     <div>
                         <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Error / Bahaya</span>
-                        <h4 class="text-2xl font-bold text-rose-600 mt-1">
+                        <h4 class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
                             <?= count(array_filter($normalizedLogs, fn($l) => in_array(strtolower($l['level']), ['danger', 'error'], true))); ?>
                         </h4>
                     </div>
-                    <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center shrink-0">
+                    <div class="w-12 h-12 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center shrink-0">
                         <i class="ri-error-warning-line text-xl"></i>
                     </div>
                 </div>
@@ -89,7 +89,7 @@ foreach ($rawLogs as $row) {
                     <!-- Header Section & Filter Controls -->
                     <div class="font-bold py-8 px-10 border-b border-gray-200 dark:border-slate-700 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center shrink-0">
+                            <div class="w-10 h-10 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center shrink-0">
                                 <i class="ri-terminal-window-line text-lg"></i>
                             </div>
                             <div class="flex flex-col">
@@ -127,7 +127,7 @@ foreach ($rawLogs as $row) {
 
                     <!-- Table Section -->
                     <div class="px-10 py-6">
-                        <div class="overflow-x-auto bg-white border border-gray-300 dark:border-slate-600 rounded-2xl text-gray-600 dark:text-slate-300 shadow-2xs">
+                        <div class="overflow-x-auto bg-white dark:bg-slate-800/80 border border-gray-300 dark:border-slate-700 rounded-2xl text-gray-600 dark:text-slate-300 shadow-2xs">
                             <table class="w-full text-center border-collapse">
                                 <thead>
                                     <tr class="h-16 bg-gray-50/50 dark:bg-slate-700/40 border-b border-gray-200 dark:border-slate-700 text-xs font-bold text-gray-500 dark:text-slate-400 uppercase tracking-wider">
@@ -147,9 +147,9 @@ foreach ($rawLogs as $row) {
                                             <?php 
                                                 $levelLower = strtolower($log['level']); 
                                                 $badgeClass = 'bg-gray-100 dark:bg-slate-700/60 text-gray-700 dark:text-slate-200';
-                                                if ($levelLower === 'info') $badgeClass = 'bg-blue-50 text-blue-600 border border-blue-100';
-                                                elseif ($levelLower === 'warning') $badgeClass = 'bg-amber-50 text-amber-600 border border-amber-100';
-                                                elseif (in_array($levelLower, ['danger', 'error'], true)) $badgeClass = 'bg-rose-50 text-rose-600 border border-rose-100';
+                                                if ($levelLower === 'info') $badgeClass = 'bg-blue-50 dark:bg-sky-950/50 text-blue-600 dark:text-sky-300 border border-blue-100 dark:border-sky-800/60';
+                                                elseif ($levelLower === 'warning') $badgeClass = 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-300 border border-amber-100 dark:border-amber-800/60';
+                                                elseif (in_array($levelLower, ['danger', 'error'], true)) $badgeClass = 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 border border-rose-100 dark:border-rose-800/60';
                                             ?>
                                             <tr 
                                                 class="h-16 hover:bg-gray-50/80 dark:hover:bg-slate-700/30 transition-colors"
@@ -187,7 +187,7 @@ foreach ($rawLogs as $row) {
                                                             "
                                                             type="button" 
                                                             title="Lihat Detail Log"
-                                                            class="cursor-pointer px-2.5 py-1.5 rounded-xl text-gray-600 dark:text-slate-300 hover:text-blue-600 hover:bg-blue-50 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs border border-transparent hover:border-blue-200">
+                                                            class="cursor-pointer px-2.5 py-1.5 rounded-xl text-gray-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 hover:bg-blue-50 dark:hover:bg-sky-950/40 active:scale-95 transition-all flex items-center gap-1 font-semibold text-xs border border-transparent hover:border-blue-200 dark:hover:border-sky-800/60">
                                                             <i class="ri-eye-line text-base"></i>
                                                             <span>Detail</span>
                                                         </button>
@@ -198,7 +198,7 @@ foreach ($rawLogs as $row) {
                                     <?php else: ?>
                                         <tr>
                                             <td colspan="7" class="px-4 py-12 text-gray-400 text-center">
-                                                <i class="ri-inbox-line text-4xl block mb-2 text-gray-300"></i>
+                                                <i class="ri-inbox-line text-4xl block mb-2 text-gray-300 dark:text-slate-600"></i>
                                                 Belum ada catatan log sistem.
                                             </td>
                                         </tr>
@@ -231,7 +231,7 @@ foreach ($rawLogs as $row) {
                     <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Rincian Log</span>
                     <h6 class="font-bold text-lg text-gray-800 dark:text-white" x-text="'Log ID #' + logdata.id"></h6>
                 </div>
-                <button @click="modaldetail = false" type="button" class="cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 bg-gray-100 dark:bg-slate-700/60 hover:bg-gray-200 rounded-xl p-2 transition-all">
+                <button @click="modaldetail = false" type="button" class="cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 bg-gray-100 dark:bg-slate-700/60 hover:bg-gray-200 dark:hover:bg-slate-700 rounded-xl p-2 transition-all">
                     <i class="ri-close-line text-xl"></i>
                 </button>
             </div>
@@ -252,9 +252,9 @@ foreach ($rawLogs as $row) {
                     <div class="col-span-2">
                         <span class="inline-block px-3 py-0.5 rounded-xl text-xs font-bold"
                               :class="{
-                                  'bg-blue-50 text-blue-600': logdata.level.toLowerCase() === 'info',
-                                  'bg-amber-50 text-amber-600': logdata.level.toLowerCase() === 'warning',
-                                  'bg-rose-50 text-rose-600': ['danger','error'].includes(logdata.level.toLowerCase())
+                                  'bg-blue-50 dark:bg-sky-950/50 text-blue-600 dark:text-sky-300': logdata.level.toLowerCase() === 'info',
+                                  'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-300': logdata.level.toLowerCase() === 'warning',
+                                  'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300': ['danger','error'].includes(logdata.level.toLowerCase())
                               }"
                               x-text="logdata.level.toUpperCase()"></span>
                     </div>
@@ -279,7 +279,7 @@ foreach ($rawLogs as $row) {
             </div>
 
             <div>
-                <button @click="modaldetail = false" type="button" class="cursor-pointer bg-gray-100 dark:bg-slate-700/60 hover:bg-gray-200 text-gray-700 dark:text-slate-200 w-full rounded-2xl py-3 px-5 transition-all font-bold text-sm">
+                <button @click="modaldetail = false" type="button" class="cursor-pointer bg-gray-100 dark:bg-slate-700/60 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 w-full rounded-2xl py-3 px-5 transition-all font-bold text-sm">
                     Tutup
                 </button>
             </div>
