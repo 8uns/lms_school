@@ -10,6 +10,7 @@ use App\Models\AcademicyearsModel;
 use App\Models\AssessmentsModel;
 use App\Models\AssessmentSubmissionModel;
 use App\Models\QuestionBankModel;
+use App\Models\TeachingMaterialModel;
 use Config\Sidebar;
 
 class GuruDashboardController extends Controller
@@ -18,6 +19,7 @@ class GuruDashboardController extends Controller
     private AssessmentsModel $assessmentsModel;
     private QuestionBankModel $questionBankModel;
     private AssessmentSubmissionModel $submissionModel;
+    private TeachingMaterialModel $materialModel;
 
     public function __construct()
     {
@@ -26,6 +28,7 @@ class GuruDashboardController extends Controller
         $this->assessmentsModel = new AssessmentsModel();
         $this->questionBankModel = new QuestionBankModel();
         $this->submissionModel = new AssessmentSubmissionModel();
+        $this->materialModel = new TeachingMaterialModel();
     }
 
     private function baseViewData(string $page): array
@@ -52,24 +55,9 @@ class GuruDashboardController extends Controller
         $data['assignedList'] = $assignedList;
         $data['totalAssignedClasses'] = count($assignedList);
         $data['totalQuestions'] = $this->questionBankModel->countByTeacher($teacherId, $activeYearId);
-        $data['totalTeachingMaterials'] = 0;
+        $data['totalTeachingMaterials'] = $this->materialModel->countByTeacher($teacherId, $activeYearId);
         $data['totalPendingGrading'] = $this->submissionModel->countPendingGradingForTeacher($teacherId);
 
         $this->renderDashboard('guru/dashboard', $data);
-    }
-
-    public function bahanAjar(): void
-    {
-        $this->renderDashboard('guru/bahan-ajar', $this->baseViewData('Bahan Ajar'));
-    }
-
-    public function diskusiMateri(): void
-    {
-        $this->renderDashboard('guru/diskusi-materi', $this->baseViewData('Diskusi Materi'));
-    }
-
-    public function aksesPerencanaan(): void
-    {
-        $this->renderDashboard('guru/akses-perencanaan', $this->baseViewData('Akses Perencanaan'));
     }
 }

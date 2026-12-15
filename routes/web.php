@@ -13,6 +13,7 @@ use App\Controllers\Admin\AdminGuruController;
 use App\Controllers\Admin\AdminSiswaController;
 use App\Controllers\Admin\AdminClassroomController;
 use App\Controllers\Admin\AdminAcademicyearsController;
+use App\Controllers\Admin\AdminLessonplanController;
 use App\Controllers\Admin\AdminStudentclassesController;
 use App\Controllers\Admin\AdminSubjectController;
 use App\Controllers\Admin\AdminTeacherassignmentsController;
@@ -20,8 +21,10 @@ use App\Controllers\Admin\ComingSoonController;
 use App\Controllers\Guru\GuruAssessmentController;
 use App\Controllers\Guru\GuruBanksoalController;
 use App\Controllers\Guru\GuruDashboardController;
+use App\Controllers\Guru\GuruMaterialController;
 use App\Controllers\Siswa\SiswaDashboardController;
 use App\Controllers\Siswa\SiswaExamController;
+use App\Controllers\Siswa\SiswaMaterialController;
 
 $adminRoles = RoleMiddleware::class . ':Admin,SuperAdmin';
 $superAdminOnly = RoleMiddleware::class . ':SuperAdmin';
@@ -100,15 +103,27 @@ Router::add('GET', '/admin/rombel-siswa/class/([0-9]+)/ay/([0-9]+)', AdminStuden
 Router::add('POST', '/admin/rombel-siswa', AdminStudentclassesController::class, 'createRombelSiswa', [AuthMiddleware::class, $adminRoles]);
 Router::add('POST', '/admin/rombel-siswa/del/([0-9]+)/class/([0-9]+)/ay/([0-9]+)', AdminStudentclassesController::class, 'deleteRombelSiswa', [AuthMiddleware::class, $adminRoles]);
 
-// Kurikulum & Rekapitulasi Data
-Router::add('GET', '/admin/kurikulum-rpp', ComingSoonController::class, 'kurikulum', [AuthMiddleware::class, $adminRoles]);
+// Kurikulum / RPP & Rekapitulasi Data
+Router::add('GET', '/admin/kurikulum-rpp', AdminLessonplanController::class, 'index', [AuthMiddleware::class, $adminRoles]);
+Router::add('POST', '/admin/kurikulum-rpp/store', AdminLessonplanController::class, 'store', [AuthMiddleware::class, $adminRoles]);
+Router::add('GET', '/admin/kurikulum-rpp/([0-9]+)/download', AdminLessonplanController::class, 'download', [AuthMiddleware::class, $adminRoles]);
+Router::add('POST', '/admin/kurikulum-rpp/delete/([0-9]+)', AdminLessonplanController::class, 'delete', [AuthMiddleware::class, $adminRoles]);
 Router::add('GET', '/admin/rekap-data', ComingSoonController::class, 'rekap', [AuthMiddleware::class, $adminRoles]);
 
-// ===== Guru Dashboard =====
+// ===== Guru Dashboard, Bahan Ajar, Diskusi & RPP =====
 Router::add('GET', '/guru/dashboard', GuruDashboardController::class, 'index', [AuthMiddleware::class, $guruOnly]);
-Router::add('GET', '/guru/bahan-ajar', GuruDashboardController::class, 'bahanAjar', [AuthMiddleware::class, $guruOnly]);
-Router::add('GET', '/guru/diskusi-materi', GuruDashboardController::class, 'diskusiMateri', [AuthMiddleware::class, $guruOnly]);
-Router::add('GET', '/guru/akses-perencanaan', GuruDashboardController::class, 'aksesPerencanaan', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/bahan-ajar', GuruMaterialController::class, 'index', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/bahan-ajar/store', GuruMaterialController::class, 'store', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/bahan-ajar/([0-9]+)', GuruMaterialController::class, 'detail', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/bahan-ajar/update/([0-9]+)', GuruMaterialController::class, 'update', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/bahan-ajar/status/([0-9]+)', GuruMaterialController::class, 'toggleStatus', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/bahan-ajar/delete/([0-9]+)', GuruMaterialController::class, 'delete', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/bahan-ajar/([0-9]+)/download', GuruMaterialController::class, 'download', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/bahan-ajar/([0-9]+)/comment', GuruMaterialController::class, 'postComment', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/diskusi-materi', GuruMaterialController::class, 'discussions', [AuthMiddleware::class, $guruOnly]);
+Router::add('POST', '/guru/diskusi-materi/delete/([0-9]+)', GuruMaterialController::class, 'deleteComment', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/akses-perencanaan', GuruMaterialController::class, 'lessonPlans', [AuthMiddleware::class, $guruOnly]);
+Router::add('GET', '/guru/akses-perencanaan/([0-9]+)/download', GuruMaterialController::class, 'downloadLessonPlan', [AuthMiddleware::class, $guruOnly]);
 
 // Bank Soal Guru
 Router::add('GET', '/guru/bank-soal', GuruBanksoalController::class, 'index', [AuthMiddleware::class, $guruOnly]);
@@ -138,10 +153,14 @@ Router::add('GET', '/guru/daftar-nilai', GuruAssessmentController::class, 'nilai
 Router::add('GET', '/guru/daftar-nilai/([0-9]+)', GuruAssessmentController::class, 'nilai', [AuthMiddleware::class, $guruOnly]);
 Router::add('GET', '/guru/jawaban-siswa/([0-9]+)', GuruAssessmentController::class, 'studentAnswerDetail', [AuthMiddleware::class, $guruOnly]);
 
-// ===== Siswa Dashboard & Ujian =====
+// ===== Siswa Dashboard, Materi, Diskusi & Ujian =====
 Router::add('GET', '/siswa/dashboard', SiswaDashboardController::class, 'index', [AuthMiddleware::class, $siswaOnly]);
-Router::add('GET', '/siswa/materi', SiswaDashboardController::class, 'materi', [AuthMiddleware::class, $siswaOnly]);
-Router::add('GET', '/siswa/diskusi', SiswaDashboardController::class, 'diskusi', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/materi', SiswaMaterialController::class, 'index', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/materi/([0-9]+)', SiswaMaterialController::class, 'detail', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/materi/([0-9]+)/download', SiswaMaterialController::class, 'download', [AuthMiddleware::class, $siswaOnly]);
+Router::add('POST', '/siswa/materi/([0-9]+)/comment', SiswaMaterialController::class, 'postComment', [AuthMiddleware::class, $siswaOnly]);
+Router::add('GET', '/siswa/diskusi', SiswaMaterialController::class, 'discussions', [AuthMiddleware::class, $siswaOnly]);
+Router::add('POST', '/siswa/diskusi/delete/([0-9]+)', SiswaMaterialController::class, 'deleteComment', [AuthMiddleware::class, $siswaOnly]);
 Router::add('GET', '/siswa/assessment', SiswaExamController::class, 'index', [AuthMiddleware::class, $siswaOnly]);
 Router::add('GET', '/siswa/assessment/([0-9]+)', SiswaExamController::class, 'take', [AuthMiddleware::class, $siswaOnly]);
 Router::add('POST', '/siswa/assessment/([0-9]+)/answer', SiswaExamController::class, 'saveAnswer', [AuthMiddleware::class, $siswaOnly]);

@@ -43,27 +43,6 @@ class ComingSoonController extends Controller
         $this->renderDashboard('layouts/comingsoon', $data);
     }
 
-    public function kurikulum(): void
-    {
-        $role = (string) Session::get('role', '');
-        $activeYear = $this->academicYearsModel->getActiveAcademicYears();
-
-        $data['page'] = 'Kurikulum/RPP';
-        $data['subpage'] = false;
-        $data['full_name'] = (string) Session::get('full_name', '');
-        $data['role'] = $role;
-        $data['sidebar'] = Sidebar::get()[$role] ?? [];
-        $data['academic_years'] = $this->academicYearsModel->getAcademicYears();
-        $data['classrooms'] = $this->classroomModel->getClass();
-        $data['subjects'] = $this->subjectModel->getSubjects();
-        $data['teachers'] = $this->userModel->getGuru();
-        $data['academic_year_id'] = is_array($activeYear) ? (int) $activeYear['id'] : 0;
-        $data['ay_label'] = is_array($activeYear) ? ($activeYear['year_name'] . ' - ' . $activeYear['semester']) : '';
-        $data['rpps'] = [];
-
-        $this->renderDashboard('admin/kurikulum-rpp', $data);
-    }
-
     public function rekap(): void
     {
         $role = (string) Session::get('role', '');

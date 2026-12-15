@@ -7,6 +7,8 @@ $materials = is_array($materials ?? null) ? $materials : [];
 $assessments = is_array($assessments ?? null) ? $assessments : [];
 $grades = is_array($grades ?? null) ? $grades : [];
 $discussions = is_array($discussions ?? null) ? $discussions : [];
+$materialsViewedCount = (int) ($materialsViewedCount ?? count($materials));
+$discussionsCount = (int) ($discussionsCount ?? count($discussions));
 $studentClasses = is_array($student_classes ?? null) ? $student_classes : [];
 
 $ay = is_array($data['activeYear'] ?? null) ? $data['activeYear'] : null;
@@ -50,7 +52,7 @@ if (!empty($grades)) {
                     </div>
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Materi Dipelajari</p>
-                        <p class="text-xl font-extrabold"><?= count($materials) ?></p>
+                        <p class="text-xl font-extrabold"><?= $materialsViewedCount ?></p>
                     </div>
                 </div>
             </div>
@@ -83,7 +85,7 @@ if (!empty($grades)) {
                     </div>
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Diskusi</p>
-                        <p class="text-xl font-extrabold"><?= count($discussions) ?></p>
+                        <p class="text-xl font-extrabold"><?= $discussionsCount ?></p>
                     </div>
                 </div>
             </div>

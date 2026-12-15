@@ -7,7 +7,9 @@ namespace App\Controllers\Siswa;
 use App\Core\Controller;
 use App\Core\Session;
 use App\Models\AcademicyearsModel;
+use App\Models\MaterialDiscussionModel;
 use App\Models\StudentclassesModel;
+use App\Models\TeachingMaterialModel;
 use App\Services\ExamService;
 use Config\Sidebar;
 
@@ -16,6 +18,8 @@ class SiswaDashboardController extends Controller
     private StudentclassesModel $studentclassesModel;
     private AcademicyearsModel $academicYearsModel;
     private ExamService $examService;
+    private TeachingMaterialModel $materialModel;
+    private MaterialDiscussionModel $discussionModel;
 
     public function __construct()
     {
@@ -23,6 +27,8 @@ class SiswaDashboardController extends Controller
         $this->studentclassesModel = new StudentclassesModel();
         $this->academicYearsModel = new AcademicyearsModel();
         $this->examService = new ExamService();
+        $this->materialModel = new TeachingMaterialModel();
+        $this->discussionModel = new MaterialDiscussionModel();
     }
 
     private function baseViewData(string $page): array
@@ -57,25 +63,11 @@ class SiswaDashboardController extends Controller
         ));
 
         $data['student_classes'] = is_array($classroom) ? [$classroom] : [];
-        $data['materials'] = [];
+        $data['materialsViewedCount'] = $this->materialModel->countViewedByStudent($studentId, $activeYearId);
         $data['assessments'] = $assessments;
         $data['grades'] = $visibleGrades;
-        $data['discussions'] = [];
+        $data['discussionsCount'] = $this->discussionModel->countRecentForStudent($studentId, $activeYearId);
 
         $this->renderDashboard('siswa/dashboard', $data);
-    }
-
-    public function materi(): void
-    {
-        $data = $this->baseViewData('Materi Pembelajaran');
-        $data['materials'] = [];
-        $this->renderDashboard('siswa/materi', $data);
-    }
-
-    public function diskusi(): void
-    {
-        $data = $this->baseViewData('Diskusi Saya');
-        $data['discussions'] = [];
-        $this->renderDashboard('siswa/diskusi', $data);
     }
 }

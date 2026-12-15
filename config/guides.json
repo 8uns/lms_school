@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "updated_at": "15 Desember 2026",
   "timezone_note": "Seluruh jadwal ujian dan pencatatan waktu menggunakan zona waktu WIT (Asia/Jayapura, UTC+9) langsung dari server.",
   "common": {
@@ -134,6 +134,21 @@
           "tips": [
             "Penugasan ganda (guru, mapel, kelas, dan semester yang sama persis) dicegah otomatis oleh sistem."
           ]
+        },
+        {
+          "id": "admin-kurikulum-rpp",
+          "title": "6. Mengelola Dokumen Kurikulum / RPP",
+          "icon": "ri-file-text-line",
+          "badge": "Perencanaan",
+          "summary": "Unggah dan kelola dokumen RPP (PDF/Word) per mata pelajaran dan semester agar dapat diunduh guru pengampu.",
+          "steps": [
+            "Buka menu Kurikulum / RPP (/admin/kurikulum-rpp) lalu klik Unggah Dokumen RPP.",
+            "Pilih Semester/Tahun Ajaran, Mata Pelajaran, dan lampirkan file PDF, DOC, atau DOCX (maks. 10 MB).",
+            "Gunakan filter Tahun Ajaran, Mata Pelajaran, dan pencarian untuk menemukan dokumen, serta tombol Unduh atau Hapus sesuai kebutuhan."
+          ],
+          "tips": [
+            "Dokumen RPP disimpan di direktori privat server dan otomatis hanya bisa diunduh oleh guru yang mengampu mata pelajaran tersebut pada semester terkait."
+          ]
         }
       ],
       "faq": [
@@ -146,8 +161,8 @@
           "a": "Buka menu Akun Guru (/admin/guru) atau Akun Siswa (/admin/siswa), lalu lakukan reset atau pembaruan password. Setelah di-reset, pengguna wajib membuat password baru saat login."
         },
         {
-          "q": "Mengapa menu Kurikulum/RPP dan Rekapitulasi Data masih menampilkan Coming Soon?",
-          "a": "Kedua modul tersebut masih dalam tahap pengembangan berikutnya. Seluruh modul inti persiapan semester dan ujian sudah aktif penuh."
+          "q": "Siapa saja yang dapat mengunduh dokumen RPP yang diunggah Admin?",
+          "a": "Admin/SuperAdmin dapat melihat seluruh RPP, sedangkan Guru hanya dapat melihat dan mengunduh RPP pada mata pelajaran dan semester sesuai penugasannya di menu Akses Perencanaan."
         }
       ]
     },
@@ -236,6 +251,22 @@
           "tips": [
             "Untuk kategori Pilihan Ganda, status Selesai sudah diperlakukan sebagai nilai akhir."
           ]
+        },
+        {
+          "id": "guru-bahan-ajar-diskusi-rpp",
+          "title": "6. Bahan Ajar, Diskusi Materi & Akses Perencanaan (RPP)",
+          "icon": "ri-book-open-line",
+          "badge": "Pembelajaran",
+          "summary": "Bagikan materi teks maupun file lampiran ke kelas, pantau jejak baca siswa, balas diskusi, serta unduh dokumen RPP.",
+          "steps": [
+            "Buka menu Bahan Ajar (/guru/bahan-ajar) lalu klik Tambah Bahan Ajar. Pilih kelas & mapel, tulis isi materi atau unggah lampiran (PDF/Office/Gambar maks. 10 MB), lalu pilih Draft atau Publish.",
+            "Klik Detail pada kartu materi untuk melihat daftar Jejak Baca Siswa (siapa saja yang sudah membuka materi) serta membalas atau memoderasi komentar siswa.",
+            "Buka menu Diskusi Materi (/guru/diskusi-materi) untuk memantau seluruh komentar terbaru di semua materi Anda dalam satu layar.",
+            "Buka menu Akses Perencanaan (/guru/akses-perencanaan) untuk melihat dan mengunduh dokumen RPP dari Admin sesuai mapel yang Anda ampu."
+          ],
+          "tips": [
+            "Materi berstatus Draft hanya terlihat oleh Anda. Ubah ke Publish kapan saja saat materi siap dipelajari siswa."
+          ]
         }
       ],
       "faq": [
@@ -320,6 +351,21 @@
           "tips": [
             "Untuk Pilihan Ganda, nilai dan kunci jawaban baru terbuka setelah seluruh waktu ujian + masa toleransi 5 menit berakhir.",
             "Untuk Esai/Portofolio/Proyek, nilai dan pembahasan baru terbuka setelah Guru selesai melakukan koreksi manual (status Sudah Dinilai)."
+          ]
+        },
+        {
+          "id": "siswa-materi-diskusi",
+          "title": "5. Mempelajari Materi & Berdiskusi di Kelas",
+          "icon": "ri-book-read-line",
+          "badge": "Pembelajaran",
+          "summary": "Akses bahan ajar dari guru kelas Anda, unduh file lampiran, dan tanyakan materi lewat kolom diskusi.",
+          "steps": [
+            "Buka menu Materi Pembelajaran (/siswa/materi), lalu saring berdasarkan mata pelajaran atau ketik kata kunci pencarian.",
+            "Klik kartu materi untuk membaca isi lengkap dan mengunduh file lampiran; status otomatis berubah dari Baru menjadi Sudah Dibaca.",
+            "Gunakan kolom Diskusi & Tanya Jawab di bagian bawah materi untuk bertanya kepada guru, atau pantau semua diskusi kelas melalui menu Diskusi Saya (/siswa/diskusi)."
+          ],
+          "tips": [
+            "Anda dapat menghapus komentar yang Anda tulis sendiri jika terjadi kesalahan ketik."
           ]
         }
       ],

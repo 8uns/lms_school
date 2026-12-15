@@ -1,61 +1,106 @@
 <?php
 
 /** @var array $data */
-$fullName = htmlspecialchars($full_name ?? 'Guru');
-$page = htmlspecialchars($page ?? 'Diskusi Materi');
-$subpage = htmlspecialchars($subpage ?? '');
+$discussions = $discussions ?? [];
+$academicYears = $academicYears ?? [];
+$selectedAyId = (int) ($selectedAyId ?? 0);
+$pagination = $pagination ?? null;
+
+$flashSuccess = get_flash('success');
+$flashError = get_flash('error');
 ?>
 
-<!-- main start -->
 <main class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300">
     <div class="p-4 sm:p-6 lg:p-8 space-y-6">
 
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-white">Diskusi Materi</h1>
-                <p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500">
-                    Galeri komentar & tanya jawab siswa · <?= htmlspecialchars($data['activeYear']['year_name'] ?? '—') ?>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                    Pantau pertanyaan dan tanggapan siswa pada seluruh bahan ajar Anda
                 </p>
             </div>
-            <a href="<?= base_url('/guru/dashboard') ?>" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 transition-all shadow-sm">
-                <i class="ri-arrow-left-line text-base"></i>
-                <span>Kembali</span>
-            </a>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-            <?php for ($i = 0; $i < 3; $i++): ?>
-                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs overflow-hidden transition-all hover:shadow-md">
-                    <div class="h-24 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white">
-                        <i class="ri-discuss-line text-2xl"></i>
-                    </div>
-                    <div class="p-4 space-y-2">
-                        <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[10px] font-bold flex items-center justify-center"><?= e(mb_strtoupper(mb_substr((string) ($a['full_name'] ?? 'G'), 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
-                            <span class="text-xs font-bold text-slate-700 dark:text-slate-300"><?= htmlspecialchars($a['full_name'] ?? 'Guru') ?></span>
-                        </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2"><?= htmlspecialchars($a['comment'] ?? 'Komentar diskusi...') ?></p>
-                        <p class="text-[10px] text-slate-400"><?= htmlspecialchars($a['material'] ?? 'Materi') ?> · <?= htmlspecialchars($a['date'] ?? 'kapan saja') ?></p>
-                    </div>
-                </div>
-            <?php endfor; ?>
-        </div>
-
-        <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs p-5 sm:p-6">
-            <h6 class="text-sm font-bold text-slate-800 dark:text-white mb-4">Tambahkan komentar ke materi ini</h6>
-            <form action="<?= e(base_url('/guru/diskusi-materi')) ?>" method="POST" class="space-y-4">
-                <?= csrf_field() ?>
-                <div class="relative">
-                    <i class="ri-text-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base"></i>
-                    <textarea name="comment" rows="3" class="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-sm text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none" placeholder="Tulis pertanyaan atau komentar..."></textarea>
-                </div>
-                <div class="flex justify-end">
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 transition-all shadow-sm">
-                        <i class="ri-send-plane-line mr-2"></i>Kirim
-                    </button>
-                </div>
+            <form method="GET" action="<?= e(base_url('/guru/diskusi-materi')) ?>" class="flex items-center gap-2">
+                <select name="ay" onchange="this.form.submit()"
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                    <?php foreach ($academicYears as $ay): ?>
+                        <option value="<?= (int) $ay['id'] ?>" <?= (int) $ay['id'] === $selectedAyId ? 'selected' : '' ?>>
+                            <?= e($ay['year_name']) ?> · <?= e($ay['semester']) ?><?= !empty($ay['is_active']) ? ' (Aktif)' : '' ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
             </form>
         </div>
+
+        <?php if ($flashSuccess): ?>
+            <div class="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm">
+                <i class="ri-checkbox-circle-line text-lg"></i>
+                <span><?= e($flashSuccess) ?></span>
+            </div>
+        <?php endif; ?>
+        <?php if ($flashError): ?>
+            <div class="flex items-center gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm">
+                <i class="ri-error-warning-line text-lg"></i>
+                <span><?= e($flashError) ?></span>
+            </div>
+        <?php endif; ?>
+
+        <?php if (empty($discussions)): ?>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 p-10 text-center space-y-2">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-400 flex items-center justify-center">
+                    <i class="ri-discuss-line text-2xl"></i>
+                </div>
+                <p class="font-bold text-slate-700 dark:text-slate-200">Belum ada diskusi materi</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Komentar siswa pada bahan ajar Anda akan muncul di sini.</p>
+            </div>
+        <?php else: ?>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 p-5 shadow-xs space-y-3">
+                <?php foreach ($discussions as $d): ?>
+                    <?php $isTeacher = ($d['role'] ?? '') === 'Guru'; ?>
+                    <div class="p-4 rounded-xl border border-slate-100 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/40 space-y-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-full <?= $isTeacher ? 'bg-blue-600' : 'bg-indigo-500' ?> text-white text-xs font-bold flex items-center justify-center shrink-0">
+                                    <?= e(mb_strtoupper(mb_substr((string) ($d['full_name'] ?? 'U'), 0, 1, 'UTF-8'), 'UTF-8')) ?>
+                                </span>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800 dark:text-white">
+                                        <?= e($d['full_name']) ?>
+                                        <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-semibold <?= $isTeacher
+                                            ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300'
+                                            : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300' ?>">
+                                            <?= e($d['role']) ?>
+                                        </span>
+                                    </p>
+                                    <p class="text-[11px] text-slate-400">
+                                        <?= e($d['subject_name']) ?> · <?= e($d['class_name']) ?> · <?= e(date('d M Y, H:i', strtotime((string) $d['created_at']))) ?> WIT
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="<?= e(base_url('/guru/bahan-ajar/' . (int) $d['material_id'] . '#diskusi')) ?>"
+                                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white">
+                                    <i class="ri-reply-line"></i> Balas di Materi
+                                </a>
+                                <form method="POST" action="<?= e(base_url('/guru/diskusi-materi/delete/' . (int) $d['id'])) ?>"
+                                      onsubmit="return confirm('Hapus komentar ini?')">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="from_feed" value="1">
+                                    <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="Hapus">
+                                        <i class="ri-delete-bin-line text-base"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <p class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                            Materi: <?= e($d['material_title']) ?>
+                        </p>
+                        <p class="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line"><?= e($d['comment']) ?></p>
+                    </div>
+                <?php endforeach; ?>
+
+                <?php include dirname(__DIR__) . '/layouts/pagination.php'; ?>
+            </div>
+        <?php endif; ?>
     </div>
 </main>
-<!-- main end -->
