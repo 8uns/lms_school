@@ -40,6 +40,36 @@ class UserModel
         return $stmt->fetch();
     }
 
+    /**
+     * Hanya dipakai untuk memverifikasi password saat ini ketika pengguna mengganti password sendiri.
+     */
+    public function getPasswordHashById(int $id): ?string
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        $stmt = $this->db->prepare('SELECT password FROM users WHERE id = ? AND is_deleted = 0 LIMIT 1');
+        $stmt->execute([$id]);
+        $hash = $stmt->fetchColumn();
+        return is_string($hash) && $hash !== '' ? $hash : null;
+    }
+
+    public function updateOwnFullName(int $id, string $fullName): bool
+    {
+        $clean = trim($fullName);
+        if ($id <= 0 || mb_strlen($clean, 'UTF-8') < 2 || mb_strlen($clean, 'UTF-8') > 100) {
+            return false;
+        }
+        try {
+            $stmt = $this->db->prepare('UPDATE users SET full_name = ? WHERE id = ? AND is_deleted = 0');
+            $stmt->execute([$clean, $id]);
+            return $stmt->rowCount() >= 0;
+        } catch (\PDOException $e) {
+            error_log('UserModel::updateOwnFullName gagal: ' . $e->getCode());
+            return false;
+        }
+    }
+
     public function getUserAdmin(): array
     {
         $stmt = $this->db->prepare(

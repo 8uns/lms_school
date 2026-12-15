@@ -1,6 +1,6 @@
 <?php
 $school_name = 'SMPN 1 HALBAR';
-$full_school_name = 'SMP Negeri 1 Halmahera Barat';
+$full_school_name = school_name();
 $portal_title = 'Asesmen SMPN 1 HALBAR';
 
 $publicDir = dirname(__DIR__, 3) . '/public';

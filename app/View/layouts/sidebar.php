@@ -30,7 +30,7 @@ $subpage -> subhalaman aktif
                 <img src="<?= e(base_url('/assets/images/kemdikbud.png')) ?>" alt="Logo Kemdikbud" class="w-9 h-9 rounded-xl object-contain">
                 <div class="flex flex-col">
                     <span class="text-base font-extrabold text-slate-800 dark:text-white leading-tight">LMS Asesmen</span>
-                    <span class="text-[10px] text-slate-400 font-medium">SMP N 1 Halbar</span>
+                    <span class="text-[10px] text-slate-400 font-medium"><?= e(school_short_name()) ?></span>
                 </div>
             </a>
             <!-- Mobile Close Button -->
@@ -50,7 +50,7 @@ $subpage -> subhalaman aktif
                 <?php if (isset($sidebar['CategoryLabel'])): ?>
                     <div class="pt-5 pb-2 px-3">
                         <p class="text-[11px] font-bold tracking-wider text-slate-400 dark:text-slate-500 uppercase">
-                            <?= htmlspecialchars($sidebar['CategoryLabel']) ?>
+                            <?= e($sidebar['CategoryLabel']) ?>
                         </p>
                     </div>
 
@@ -66,7 +66,7 @@ $subpage -> subhalaman aktif
                             class="w-full flex items-center justify-between py-2.5 px-3.5 rounded-2xl text-sm font-semibold transition-all cursor-pointer <?= $isParentActive ? 'text-blue-600 dark:text-sky-400 bg-blue-50/80 dark:bg-sky-950/40' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 hover:text-slate-900 dark:hover:text-white' ?>">
                             <div class="flex items-center gap-3">
                                 <i class="<?= !empty($sidebar['icon']) ? $sidebar['icon'] : 'ri-folder-line' ?> text-lg"></i>
-                                <span><?= htmlspecialchars($sidebar['label']) ?></span>
+                                <span><?= e($sidebar['label']) ?></span>
                             </div>
                             <i 
                                 class="ri-arrow-right-s-line text-lg transition-transform duration-200"
@@ -83,7 +83,7 @@ $subpage -> subhalaman aktif
                                 <a 
                                     href="<?= base_url($sublabel['url']) ?>"
                                     class="block py-2 px-3 rounded-xl text-xs font-medium transition-all <?= $isSubActive ? 'bg-gradient-to-r from-blue-900 via-blue-700 to-sky-500 text-white font-semibold shadow-xs' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:text-slate-800 dark:hover:text-slate-200' ?>">
-                                    <?= htmlspecialchars($sublabel['label']) ?>
+                                    <?= e($sublabel['label']) ?>
                                 </a>
                             <?php endforeach; ?>
                         </div>
@@ -96,7 +96,7 @@ $subpage -> subhalaman aktif
                         href="<?= base_url($sidebar['url']) ?>"
                         class="flex items-center gap-3 py-2.5 px-3.5 rounded-2xl text-sm font-semibold transition-all mb-1 <?= $isActive ? 'bg-gradient-to-r from-blue-900 via-blue-700 to-sky-500 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 hover:text-slate-900 dark:hover:text-white' ?>">
                         <i class="<?= !empty($sidebar['icon']) ? $sidebar['icon'] : 'ri-checkbox-blank-circle-line' ?> text-lg"></i>
-                        <span><?= htmlspecialchars($sidebar['label']) ?></span>
+                        <span><?= e($sidebar['label']) ?></span>
                     </a>
                 <?php endif; ?>
 

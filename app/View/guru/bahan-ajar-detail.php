@@ -8,9 +8,6 @@ $pagination = $pagination ?? null;
 $isPub = ($material['status'] ?? '') === 'Publish';
 $hasFile = !empty($material['file_path']);
 $ext = $hasFile ? strtoupper((string) pathinfo((string) $material['file_path'], PATHINFO_EXTENSION)) : '';
-
-$flashSuccess = get_flash('success');
-$flashError = get_flash('error');
 ?>
 
 <main class="md:ml-72 min-h-screen bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 transition-colors duration-300"
@@ -46,19 +43,6 @@ $flashError = get_flash('error');
                 </form>
             </div>
         </div>
-
-        <?php if ($flashSuccess): ?>
-            <div class="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm">
-                <i class="ri-checkbox-circle-line text-lg"></i>
-                <span><?= e($flashSuccess) ?></span>
-            </div>
-        <?php endif; ?>
-        <?php if ($flashError): ?>
-            <div class="flex items-center gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm">
-                <i class="ri-error-warning-line text-lg"></i>
-                <span><?= e($flashError) ?></span>
-            </div>
-        <?php endif; ?>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Konten & Diskusi -->

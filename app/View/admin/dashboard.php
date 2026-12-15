@@ -17,7 +17,7 @@
                 <div>
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tahun Ajaran Aktif</span>
                     <h3 class="text-lg sm:text-xl font-bold text-slate-800 dark:text-white mt-0.5">
-                        <?= htmlspecialchars(($data['activeYear']['year_name'] ?? '-') . ' ' . ($data['activeYear']['semester'] ?? '')) ?>
+                        <?= e(($data['activeYear']['year_name'] ?? '-') . ' ' . ($data['activeYear']['semester'] ?? '')) ?>
                     </h3>
                 </div>
             </div>
@@ -40,17 +40,17 @@
                         </div>
                     </div>
                     <div class="text-3xl font-extrabold text-slate-800 dark:text-white mb-4">
-                        <?= htmlspecialchars($data['totalTeachers'] ?? 0) ?>
+                        <?= e($data['totalTeachers'] ?? 0) ?>
                     </div>
                 </div>
                 <div class="space-y-1.5 pt-3 border-t border-slate-100 dark:border-slate-700/60 text-xs">
                     <div class="flex justify-between text-slate-500 dark:text-slate-400">
                         <span>Sudah Penugasan:</span>
-                        <span class="font-bold text-slate-800 dark:text-slate-200"><?= htmlspecialchars($data['assignedTeachers'] ?? 0) ?></span>
+                        <span class="font-bold text-slate-800 dark:text-slate-200"><?= e($data['assignedTeachers'] ?? 0) ?></span>
                     </div>
                     <div class="flex justify-between text-slate-500 dark:text-slate-400">
                         <span>Belum Penugasan:</span>
-                        <span class="font-bold text-rose-600 dark:text-rose-400"><?= htmlspecialchars($data['unassignedTeachers'] ?? 0) ?></span>
+                        <span class="font-bold text-rose-600 dark:text-rose-400"><?= e($data['unassignedTeachers'] ?? 0) ?></span>
                     </div>
                 </div>
             </div>
@@ -65,7 +65,7 @@
                         </div>
                     </div>
                     <div class="text-3xl font-extrabold text-slate-800 dark:text-white mb-1">
-                        <?= htmlspecialchars($data['totalSubjects'] ?? 0) ?>
+                        <?= e($data['totalSubjects'] ?? 0) ?>
                     </div>
                     <p class="text-xs text-slate-400 dark:text-slate-500">Terdaftar di Sistem</p>
                 </div>
@@ -87,7 +87,7 @@
                         </div>
                     </div>
                     <div class="text-3xl font-extrabold text-slate-800 dark:text-white mb-1">
-                        <?= htmlspecialchars($data['totalClassrooms'] ?? 0) ?>
+                        <?= e($data['totalClassrooms'] ?? 0) ?>
                     </div>
                     <p class="text-xs text-slate-400 dark:text-slate-500">Rombongan Belajar</p>
                 </div>
@@ -109,7 +109,7 @@
                         </div>
                     </div>
                     <div class="text-3xl font-extrabold text-slate-800 dark:text-white mb-1">
-                        <?= htmlspecialchars($data['totalActiveAssessments'] ?? 0) ?>
+                        <?= e($data['totalActiveAssessments'] ?? 0) ?>
                     </div>
                     <p class="text-xs text-slate-400 dark:text-slate-500">Sedang Dipublish</p>
                 </div>
@@ -133,7 +133,7 @@
                 <div class="bg-slate-50 dark:bg-slate-700/50 px-4 py-2 rounded-xl border border-slate-200/60 dark:border-slate-600 flex items-center gap-2.5 shrink-0">
                     <i class="ri-user-5-fill text-blue-600 dark:text-sky-400 text-sm"></i>
                     <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Siswa:</span>
-                    <span class="text-sm font-extrabold text-slate-800 dark:text-white"><?= htmlspecialchars($data['totalStudents'] ?? 0) ?> Siswa</span>
+                    <span class="text-sm font-extrabold text-slate-800 dark:text-white"><?= e($data['totalStudents'] ?? 0) ?> Siswa</span>
                 </div>
             </div>
 
@@ -147,7 +147,7 @@
                             <h5 class="text-base font-bold text-slate-700 dark:text-slate-200 mt-0.5">Kelas VII</h5>
                         </div>
                         <div class="text-right">
-                            <span class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white"><?= htmlspecialchars($data['totalClassVII'] ?? 0) ?></span>
+                            <span class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white"><?= e($data['totalClassVII'] ?? 0) ?></span>
                             <span class="text-[11px] text-slate-400 dark:text-slate-500 block">Siswa Aktif</span>
                         </div>
                     </div>
@@ -159,7 +159,7 @@
                             <h5 class="text-base font-bold text-slate-700 dark:text-slate-200 mt-0.5">Kelas VIII</h5>
                         </div>
                         <div class="text-right">
-                            <span class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white"><?= htmlspecialchars($data['totalClassVIII'] ?? 0) ?></span>
+                            <span class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white"><?= e($data['totalClassVIII'] ?? 0) ?></span>
                             <span class="text-[11px] text-slate-400 dark:text-slate-500 block">Siswa Aktif</span>
                         </div>
                     </div>
@@ -171,7 +171,7 @@
                             <h5 class="text-base font-bold text-slate-700 dark:text-slate-200 mt-0.5">Kelas IX</h5>
                         </div>
                         <div class="text-right">
-                            <span class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white"><?= htmlspecialchars($data['totalClassIX'] ?? 0) ?></span>
+                            <span class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white"><?= e($data['totalClassIX'] ?? 0) ?></span>
                             <span class="text-[11px] text-slate-400 dark:text-slate-500 block">Siswa Aktif</span>
                         </div>
                     </div>

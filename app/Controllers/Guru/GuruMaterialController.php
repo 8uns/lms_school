@@ -110,12 +110,12 @@ class GuruMaterialController extends Controller
         $status = (string) $this->request->post('status', 'Draft') === 'Publish' ? 'Publish' : 'Draft';
 
         if ($assignmentId <= 0 || !$this->assessmentsModel->teacherOwnsAssignmentId($teacherId, $assignmentId)) {
-            Session::setFlash('error', 'Penugasan kelas/mapel tidak valid atau bukan milik Anda.');
+            Session::setFlash('error_message', 'Penugasan kelas/mapel tidak valid atau bukan milik Anda.');
             $this->redirect('/guru/bahan-ajar');
         }
 
         if ($title === '' || mb_strlen($title, 'UTF-8') > 200) {
-            Session::setFlash('error', 'Judul materi wajib diisi (maksimal 200 karakter).');
+            Session::setFlash('error_message', 'Judul materi wajib diisi (maksimal 200 karakter).');
             $this->redirect('/guru/bahan-ajar');
         }
 
@@ -124,7 +124,7 @@ class GuruMaterialController extends Controller
             && ((int) ($_FILES['attachment']['error'] ?? UPLOAD_ERR_NO_FILE)) !== UPLOAD_ERR_NO_FILE;
 
         if ($content === '' && !$hasUpload) {
-            Session::setFlash('error', 'Isi ringkasan materi atau unggah file lampiran terlebih dahulu.');
+            Session::setFlash('error_message', 'Isi ringkasan materi atau unggah file lampiran terlebih dahulu.');
             $this->redirect('/guru/bahan-ajar');
         }
 
@@ -132,7 +132,7 @@ class GuruMaterialController extends Controller
         if ($hasUpload) {
             $upload = $this->fileUploadService->store($_FILES['attachment'], 'materials');
             if (!$upload['ok']) {
-                Session::setFlash('error', $upload['message']);
+                Session::setFlash('error_message', $upload['message']);
                 $this->redirect('/guru/bahan-ajar');
             }
             $filePath = (string) ($upload['path'] ?? '');
@@ -150,12 +150,12 @@ class GuruMaterialController extends Controller
             if ($filePath !== '') {
                 $this->fileUploadService->deleteFile($filePath);
             }
-            Session::setFlash('error', 'Gagal menyimpan bahan ajar. Silakan coba lagi.');
+            Session::setFlash('error_message', 'Gagal menyimpan bahan ajar. Silakan coba lagi.');
             $this->redirect('/guru/bahan-ajar');
         }
 
         $this->accessLogModel->record($teacherId, "Membuat bahan ajar #{$newId} ({$status}): {$title}");
-        Session::setFlash('success', 'Bahan ajar berhasil ditambahkan.');
+        Session::setFlash('success_message', 'Bahan ajar berhasil ditambahkan.');
         $this->redirect('/guru/bahan-ajar');
     }
 
@@ -165,7 +165,7 @@ class GuruMaterialController extends Controller
         $materialId = (int) $id;
         $existing = $this->materialModel->getByIdForTeacher($materialId, $teacherId);
         if (!$existing) {
-            Session::setFlash('error', 'Bahan ajar tidak ditemukan atau bukan milik Anda.');
+            Session::setFlash('error_message', 'Bahan ajar tidak ditemukan atau bukan milik Anda.');
             $this->redirect('/guru/bahan-ajar');
         }
 
@@ -175,7 +175,7 @@ class GuruMaterialController extends Controller
         $removeFile = (string) $this->request->post('remove_file', '') === '1';
 
         if ($title === '' || mb_strlen($title, 'UTF-8') > 200) {
-            Session::setFlash('error', 'Judul materi wajib diisi (maksimal 200 karakter).');
+            Session::setFlash('error_message', 'Judul materi wajib diisi (maksimal 200 karakter).');
             $this->redirect('/guru/bahan-ajar');
         }
 
@@ -194,7 +194,7 @@ class GuruMaterialController extends Controller
         if ($hasUpload) {
             $upload = $this->fileUploadService->store($_FILES['attachment'], 'materials');
             if (!$upload['ok']) {
-                Session::setFlash('error', $upload['message']);
+                Session::setFlash('error_message', $upload['message']);
                 $this->redirect('/guru/bahan-ajar');
             }
             $newUploadedPath = (string) ($upload['path'] ?? '');
@@ -208,7 +208,7 @@ class GuruMaterialController extends Controller
             if ($newUploadedPath !== '') {
                 $this->fileUploadService->deleteFile($newUploadedPath);
             }
-            Session::setFlash('error', 'Materi harus memiliki teks isi atau file lampiran.');
+            Session::setFlash('error_message', 'Materi harus memiliki teks isi atau file lampiran.');
             $this->redirect('/guru/bahan-ajar');
         }
 
@@ -217,7 +217,7 @@ class GuruMaterialController extends Controller
             if ($newUploadedPath !== '') {
                 $this->fileUploadService->deleteFile($newUploadedPath);
             }
-            Session::setFlash('error', 'Gagal memperbarui bahan ajar.');
+            Session::setFlash('error_message', 'Gagal memperbarui bahan ajar.');
             $this->redirect('/guru/bahan-ajar');
         }
 
@@ -226,7 +226,7 @@ class GuruMaterialController extends Controller
         }
 
         $this->accessLogModel->record($teacherId, "Memperbarui bahan ajar #{$materialId} ({$status})");
-        Session::setFlash('success', 'Bahan ajar berhasil diperbarui.');
+        Session::setFlash('success_message', 'Bahan ajar berhasil diperbarui.');
         $this->redirect('/guru/bahan-ajar');
     }
 
@@ -236,18 +236,18 @@ class GuruMaterialController extends Controller
         $materialId = (int) $id;
         $existing = $this->materialModel->getByIdForTeacher($materialId, $teacherId);
         if (!$existing) {
-            Session::setFlash('error', 'Bahan ajar tidak ditemukan atau bukan milik Anda.');
+            Session::setFlash('error_message', 'Bahan ajar tidak ditemukan atau bukan milik Anda.');
             $this->redirect('/guru/bahan-ajar');
         }
 
         $newStatus = ($existing['status'] ?? 'Draft') === 'Publish' ? 'Draft' : 'Publish';
         if ($this->materialModel->toggleStatus($materialId, $teacherId, $newStatus)) {
             $this->accessLogModel->record($teacherId, "Mengubah status bahan ajar #{$materialId} menjadi {$newStatus}");
-            Session::setFlash('success', $newStatus === 'Publish'
+            Session::setFlash('success_message', $newStatus === 'Publish'
                 ? 'Bahan ajar dipublikasikan ke siswa.'
                 : 'Bahan ajar dikembalikan ke status Draft.');
         } else {
-            Session::setFlash('error', 'Gagal mengubah status bahan ajar.');
+            Session::setFlash('error_message', 'Gagal mengubah status bahan ajar.');
         }
 
         $fromDetail = (string) $this->request->post('from_detail', '') === '1';
@@ -260,7 +260,7 @@ class GuruMaterialController extends Controller
         $materialId = (int) $id;
         $existing = $this->materialModel->getByIdForTeacher($materialId, $teacherId);
         if (!$existing) {
-            Session::setFlash('error', 'Bahan ajar tidak ditemukan atau bukan milik Anda.');
+            Session::setFlash('error_message', 'Bahan ajar tidak ditemukan atau bukan milik Anda.');
             $this->redirect('/guru/bahan-ajar');
         }
 
@@ -270,9 +270,9 @@ class GuruMaterialController extends Controller
                 $this->fileUploadService->deleteFile($oldPath);
             }
             $this->accessLogModel->record($teacherId, "Menghapus bahan ajar #{$materialId}: " . (string) ($existing['title'] ?? ''));
-            Session::setFlash('success', 'Bahan ajar beserta diskusi terkait berhasil dihapus.');
+            Session::setFlash('success_message', 'Bahan ajar beserta diskusi terkait berhasil dihapus.');
         } else {
-            Session::setFlash('error', 'Gagal menghapus bahan ajar.');
+            Session::setFlash('error_message', 'Gagal menghapus bahan ajar.');
         }
 
         $this->redirect('/guru/bahan-ajar');
@@ -323,7 +323,7 @@ class GuruMaterialController extends Controller
             (string) ($material['title'] ?? 'materi-' . $materialId)
         );
         if (!$ok) {
-            Session::setFlash('error', 'File lampiran tidak ditemukan di server.');
+            Session::setFlash('error_message', 'File lampiran tidak ditemukan di server.');
             $this->redirect('/guru/bahan-ajar/' . $materialId);
         }
     }
@@ -334,20 +334,20 @@ class GuruMaterialController extends Controller
         $materialId = (int) $id;
         $material = $this->materialModel->getByIdForTeacher($materialId, $teacherId);
         if (!$material) {
-            Session::setFlash('error', 'Materi tidak ditemukan atau bukan milik Anda.');
+            Session::setFlash('error_message', 'Materi tidak ditemukan atau bukan milik Anda.');
             $this->redirect('/guru/bahan-ajar');
         }
 
         $comment = trim((string) $this->request->post('comment', ''));
         if ($comment === '' || mb_strlen($comment, 'UTF-8') > 2000) {
-            Session::setFlash('error', 'Komentar tidak boleh kosong dan maksimal 2.000 karakter.');
+            Session::setFlash('error_message', 'Komentar tidak boleh kosong dan maksimal 2.000 karakter.');
             $this->redirect('/guru/bahan-ajar/' . $materialId . '#diskusi');
         }
 
         if ($this->discussionModel->create($materialId, $teacherId, $comment)) {
-            Session::setFlash('success', 'Tanggapan berhasil dikirim.');
+            Session::setFlash('success_message', 'Tanggapan berhasil dikirim.');
         } else {
-            Session::setFlash('error', 'Gagal mengirim tanggapan.');
+            Session::setFlash('error_message', 'Gagal mengirim tanggapan.');
         }
 
         $this->redirect('/guru/bahan-ajar/' . $materialId . '#diskusi');
@@ -359,9 +359,9 @@ class GuruMaterialController extends Controller
         $id = (int) $commentId;
         if ($this->discussionModel->deleteForTeacher($id, $teacherId)) {
             $this->accessLogModel->record($teacherId, "Menghapus komentar diskusi #{$id}");
-            Session::setFlash('success', 'Komentar berhasil dihapus.');
+            Session::setFlash('success_message', 'Komentar berhasil dihapus.');
         } else {
-            Session::setFlash('error', 'Komentar tidak ditemukan atau Anda tidak memiliki akses.');
+            Session::setFlash('error_message', 'Komentar tidak ditemukan atau Anda tidak memiliki akses.');
         }
 
         $materialId = (int) $this->request->post('material_id', 0);
@@ -451,7 +451,7 @@ class GuruMaterialController extends Controller
         $baseName = 'RPP-' . (string) ($plan['subject_name'] ?? 'Mapel') . '-' . (string) ($plan['semester'] ?? '');
         $ok = $this->fileUploadService->streamDownload((string) ($plan['file_path'] ?? ''), $baseName);
         if (!$ok) {
-            Session::setFlash('error', 'Dokumen RPP tidak ditemukan di server.');
+            Session::setFlash('error_message', 'Dokumen RPP tidak ditemukan di server.');
             $this->redirect('/guru/akses-perencanaan');
         }
     }

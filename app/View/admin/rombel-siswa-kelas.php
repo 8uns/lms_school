@@ -34,7 +34,7 @@
                 <div class="space-y-1">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Kelas Dipilih</span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white leading-tight">
-                        Kelas <?= htmlspecialchars($data['classrooms']['class_name'] ?? '-') ?>
+                        Kelas <?= e($data['classrooms']['class_name'] ?? '-') ?>
                     </h3>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-sky-950/40 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
@@ -82,7 +82,7 @@
                     </div>
                     <div class="flex flex-col">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                            Siswa Kelas <?= htmlspecialchars($data['classrooms']['class_name'] ?? '') ?>
+                            Siswa Kelas <?= e($data['classrooms']['class_name'] ?? '') ?>
                         </span>
                         <div class="mt-1">
                             <select
@@ -143,8 +143,8 @@
                                 <?php foreach ($data['studentInClass'] as $val): ?>
                                     <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
-                                        <td class="px-6 py-4 text-left font-semibold text-slate-600 dark:text-slate-300"><?= htmlspecialchars($val['nisn'] ?? ''); ?></td>
-                                        <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white"><?= htmlspecialchars($val['full_name'] ?? ''); ?></td>
+                                        <td class="px-6 py-4 text-left font-semibold text-slate-600 dark:text-slate-300"><?= e($val['nisn'] ?? ''); ?></td>
+                                        <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white"><?= e($val['full_name'] ?? ''); ?></td>
                                         <td class="px-4 py-4">
                                             <div class="flex items-center justify-center">
                                                 <button
@@ -216,7 +216,7 @@
                     <div>
                         <span class="text-xs font-bold text-blue-600 dark:text-sky-400 uppercase tracking-wider">Rombongan Belajar</span>
                         <h6 class="font-bold text-base sm:text-lg text-slate-800 dark:text-white">
-                            Kelola Siswa Kelas <?= htmlspecialchars($data['classrooms']['class_name'] ?? '') ?>
+                            Kelola Siswa Kelas <?= e($data['classrooms']['class_name'] ?? '') ?>
                         </h6>
                     </div>
                     <button @click="modaladd = false" type="button" class="cursor-pointer text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-700/60 rounded-xl p-2 transition-all">

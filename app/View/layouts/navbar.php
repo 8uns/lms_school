@@ -140,7 +140,7 @@ foreach (($sidebar ?? []) as $sItem) {
                 <i class="ri-node-tree text-sm"></i>
             </div>
             <h1 class="text-sm sm:text-base font-bold text-slate-800 dark:text-white truncate">
-                LMS Asesmen SMP N 1 Halbar
+                <?= e(app_name()) ?>
             </h1>
         </div>
     </div>
@@ -319,13 +319,13 @@ foreach (($sidebar ?? []) as $sItem) {
                 class="absolute right-0 top-14 w-56 bg-white dark:bg-slate-800 p-2 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xl z-50">
                 
                 <div class="p-3 border-b border-slate-100 dark:border-slate-700/60 mb-1">
-                    <p class="text-xs font-bold text-slate-800 dark:text-white"><?= htmlspecialchars($full_name ?? 'User') ?></p>
-                    <p class="text-[11px] text-slate-400 capitalize mt-0.5"><?= htmlspecialchars($role ?? 'Administrator') ?></p>
+                    <p class="text-xs font-bold text-slate-800 dark:text-white"><?= e($full_name ?? 'User') ?></p>
+                    <p class="text-[11px] text-slate-400 capitalize mt-0.5"><?= e($role ?? 'Administrator') ?></p>
                 </div>
 
                 <ul class="space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
                     <li>
-                        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-sky-400 transition-colors">
+                        <a href="<?= e(base_url('/profil')) ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-sky-400 transition-colors">
                             <i class="ri-user-3-line text-base"></i>
                             <span>Edit Profil</span>
                         </a>

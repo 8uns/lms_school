@@ -40,7 +40,7 @@ $assetPath = static function (string $path): string {
             display: none !important;
         }
     </style>
-    <title>LMS SMP N 1 Halbar</title>
+    <title><?= e(app_name()) ?></title>
 </head>
 
 <body

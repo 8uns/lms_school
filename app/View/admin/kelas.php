@@ -126,7 +126,7 @@ $totalClasses = !empty($data['kelas']) ? count($data['kelas']) : 0;
                                     >
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
-                                            <?= htmlspecialchars($kelas['class_name']); ?>
+                                            <?= e($kelas['class_name']); ?>
                                         </td>
                                         <td class="px-4 py-4">
                                             <div class="flex items-center justify-center gap-1">

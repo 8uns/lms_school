@@ -137,7 +137,7 @@ class SiswaMaterialController extends Controller
             (string) ($material['title'] ?? 'materi-' . $materialId)
         );
         if (!$ok) {
-            Session::setFlash('error', 'File lampiran tidak tersedia di server.');
+            Session::setFlash('error_message', 'File lampiran tidak tersedia di server.');
             $this->redirect('/siswa/materi/' . $materialId);
         }
     }
@@ -148,20 +148,20 @@ class SiswaMaterialController extends Controller
         $materialId = (int) $id;
         $material = $this->materialModel->getByIdForStudent($materialId, $studentId);
         if (!$material) {
-            Session::setFlash('error', 'Materi tidak ditemukan atau tidak tersedia untuk kelas Anda.');
+            Session::setFlash('error_message', 'Materi tidak ditemukan atau tidak tersedia untuk kelas Anda.');
             $this->redirect('/siswa/materi');
         }
 
         $comment = trim((string) $this->request->post('comment', ''));
         if ($comment === '' || mb_strlen($comment, 'UTF-8') > 2000) {
-            Session::setFlash('error', 'Komentar tidak boleh kosong dan maksimal 2.000 karakter.');
+            Session::setFlash('error_message', 'Komentar tidak boleh kosong dan maksimal 2.000 karakter.');
             $this->redirect('/siswa/materi/' . $materialId . '#diskusi');
         }
 
         if ($this->discussionModel->create($materialId, $studentId, $comment)) {
-            Session::setFlash('success', 'Komentar berhasil dikirim.');
+            Session::setFlash('success_message', 'Komentar berhasil dikirim.');
         } else {
-            Session::setFlash('error', 'Gagal mengirim komentar.');
+            Session::setFlash('error_message', 'Gagal mengirim komentar.');
         }
 
         $this->redirect('/siswa/materi/' . $materialId . '#diskusi');
@@ -173,9 +173,9 @@ class SiswaMaterialController extends Controller
         $id = (int) $commentId;
 
         if ($this->discussionModel->deleteOwnComment($id, $studentId)) {
-            Session::setFlash('success', 'Komentar Anda berhasil dihapus.');
+            Session::setFlash('success_message', 'Komentar Anda berhasil dihapus.');
         } else {
-            Session::setFlash('error', 'Komentar tidak ditemukan atau bukan milik Anda.');
+            Session::setFlash('error_message', 'Komentar tidak ditemukan atau bukan milik Anda.');
         }
 
         $materialId = (int) $this->request->post('material_id', 0);

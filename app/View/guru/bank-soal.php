@@ -155,18 +155,18 @@ $totalSeluruhSoal = array_reduce($data['question_subject'] ?? [], function ($car
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
-                                            <?= htmlspecialchars($val['subject_name']); ?>
+                                            <?= e($val['subject_name']); ?>
                                         </td>
                                         
                                         <td class="px-4 py-4">
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 dark:bg-sky-950/40 text-blue-600 dark:text-sky-400 border border-blue-100 dark:border-sky-900/50">
-                                                Kelas <?= htmlspecialchars($val['class_name']); ?>
+                                                Kelas <?= e($val['class_name']); ?>
                                             </span>
                                         </td>
 
                                         <td class="px-4 py-4 font-medium">
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
-                                                <?= htmlspecialchars($val['total_soal']); ?> Soal
+                                                <?= e($val['total_soal']); ?> Soal
                                             </span>
                                         </td>
 

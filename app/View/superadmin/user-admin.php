@@ -78,14 +78,14 @@
                                             <tr class="h-16 hover:bg-gray-50/80 dark:hover:bg-slate-700/30 transition-colors">
                                                 <td class="px-4 py-2 font-medium text-gray-400"><?= $no++; ?></td>
                                                 <td class="px-6 py-2 text-left font-bold text-gray-800 dark:text-white">
-                                                    <?= htmlspecialchars($user['full_name']); ?>
+                                                    <?= e($user['full_name']); ?>
                                                 </td>
                                                 <td class="px-6 py-2 text-left font-semibold text-gray-600 dark:text-slate-300">
-                                                    <code class="text-xs bg-gray-100 dark:bg-slate-700/60 px-2.5 py-1 rounded-lg text-gray-600 dark:text-slate-300 font-mono"><?= htmlspecialchars($user['username']); ?></code>
+                                                    <code class="text-xs bg-gray-100 dark:bg-slate-700/60 px-2.5 py-1 rounded-lg text-gray-600 dark:text-slate-300 font-mono"><?= e($user['username']); ?></code>
                                                 </td>
                                                 <td class="px-6 py-2 text-left">
                                                     <span class="inline-block px-3 py-1 rounded-2xl text-xs font-semibold <?= $user['role'] === 'SuperAdmin' ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800/60' : 'bg-gray-100 dark:bg-slate-700/60 text-gray-700 dark:text-slate-200' ?>">
-                                                        <?= htmlspecialchars($user['role']); ?>
+                                                        <?= e($user['role']); ?>
                                                     </span>
                                                 </td>
                                                 <td class="px-4 py-2">

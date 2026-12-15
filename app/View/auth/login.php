@@ -10,7 +10,7 @@ $logoUrl = is_string($resolvedLogo) && $resolvedLogo !== '' ? $resolvedLogo : '/
         <!-- Background Foto Sekolah dengan Efek Blur -->
         <img
             src="<?= e($schoolBgUrl) ?>"
-            alt="SMP Negeri 1 Halmahera Barat"
+            alt="<?= e(school_name()) ?>"
             aria-hidden="true"
             class="absolute inset-0 w-full h-full object-cover object-center scale-105 blur-xs sm:blur-sm select-none pointer-events-none"
         >
@@ -41,7 +41,7 @@ $logoUrl = is_string($resolvedLogo) && $resolvedLogo !== '' ? $resolvedLogo : '/
                 <div class="w-16 h-16 bg-white dark:bg-slate-700/70 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md border border-slate-100 dark:border-slate-600 p-2">
                     <img src="<?= e($logoUrl) ?>" alt="Logo Tut Wuri Handayani" class="w-full h-full object-contain">
                 </div>
-                <h2 class="font-bold text-2xl text-slate-800 dark:text-white transition-colors">Login LMS SMPN 1 HALBAR</h2>
+                <h2 class="font-bold text-2xl text-slate-800 dark:text-white transition-colors">Login <?= e(app_name()) ?></h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 transition-colors">Masukkan akun untuk mengakses sistem</p>
             </div>
 

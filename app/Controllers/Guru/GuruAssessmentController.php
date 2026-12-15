@@ -575,7 +575,7 @@ class GuruAssessmentController extends Controller
             $headers,
             $rows,
             [
-                'DAFTAR NILAI ASESMEN — SMP NEGERI 1 HALMAHERA BARAT',
+                'DAFTAR NILAI ASESMEN — ' . mb_strtoupper(school_name(), 'UTF-8'),
                 'Asesmen: ' . (string) ($assessment['title'] ?? '-') . ' (' . (string) ($assessment['assessment_type'] ?? '-') . ' · ' . (string) ($assessment['category'] ?? '-') . ')',
                 'Mapel & Kelas: ' . (string) ($assessment['subject_name'] ?? '-') . ' · Kelas ' . (string) ($assessment['class_name'] ?? '-') . ' · ' . (string) ($assessment['year_name'] ?? '-') . ' (' . (string) ($assessment['semester'] ?? '-') . ')',
                 'Dicetak pada: ' . date('d/m/Y H:i') . ' WIT',

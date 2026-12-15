@@ -137,10 +137,10 @@ $totalStudents = (int) ($data['total_students'] ?? (!empty($data['user']) ? coun
                                     <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
-                                            <?= htmlspecialchars($user['full_name']); ?>
+                                            <?= e($user['full_name']); ?>
                                         </td>
                                         <td class="px-6 py-4 text-left font-semibold text-slate-600 dark:text-slate-300 font-mono text-xs">
-                                            <?= htmlspecialchars($user['username']); ?>
+                                            <?= e($user['username']); ?>
                                         </td>
                                         <td class="px-4 py-4">
                                             <div class="flex items-center justify-center gap-1">

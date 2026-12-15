@@ -254,6 +254,53 @@ class AuthService
         return ['success' => false, 'errors' => ['Gagal menyimpan password. Silakan coba lagi.']];
     }
 
+    /**
+     * Penggantian password mandiri oleh pengguna aktif dengan verifikasi password lama.
+     *
+     * @return array{success: bool, errors: string[]}
+     */
+    public function changeOwnPassword(
+        int $userId,
+        string $currentPassword,
+        string $newPassword,
+        string $confirmPassword
+    ): array {
+        if ($userId <= 0) {
+            return ['success' => false, 'errors' => ['Sesi pengguna tidak valid.']];
+        }
+        if ($currentPassword === '' || strlen($currentPassword) > self::MAX_PASSWORD_LENGTH) {
+            return ['success' => false, 'errors' => ['Password saat ini wajib diisi.']];
+        }
+
+        $storedHash = $this->userModel->getPasswordHashById($userId);
+        if ($storedHash === null || !password_verify($currentPassword, $storedHash)) {
+            $this->accessLogModel->record($userId, 'Gagal mengganti password profil (password lama salah)');
+            return ['success' => false, 'errors' => ['Password saat ini tidak sesuai.']];
+        }
+
+        if ($currentPassword === $newPassword) {
+            return ['success' => false, 'errors' => ['Password baru tidak boleh sama dengan password saat ini.']];
+        }
+
+        $errors = $this->validatePassword($newPassword, $confirmPassword);
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $ok = $this->userModel->updatePass($userId, [
+            'password' => $newPassword,
+            'must_reset_password' => 0,
+        ]);
+
+        if ($ok) {
+            Session::regenerate();
+            $this->accessLogModel->record($userId, 'Mengganti password akun sendiri melalui Edit Profil');
+            return ['success' => true, 'errors' => []];
+        }
+
+        return ['success' => false, 'errors' => ['Gagal memperbarui password. Silakan coba lagi.']];
+    }
+
     public function logout(): void
     {
         $userId = Session::get('user_id');

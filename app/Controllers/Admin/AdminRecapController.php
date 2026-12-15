@@ -157,7 +157,7 @@ class AdminRecapController extends Controller
             $headers,
             $rows,
             [
-                'REKAPITULASI DATA SISWA — SMP NEGERI 1 HALMAHERA BARAT',
+                'REKAPITULASI DATA SISWA — ' . mb_strtoupper(school_name(), 'UTF-8'),
                 'Semester / Tahun Ajaran: ' . $ayLabel,
                 'Dicetak pada: ' . date('d/m/Y H:i') . ' WIT · Total: ' . count($rows) . ' siswa',
             ]

@@ -44,7 +44,7 @@ class DatabaseBackupService
 
         try {
             $db = Database::getConnection();
-            fwrite($fh, "-- LMS SMP Negeri 1 Halmahera Barat — Backup Database\n");
+            fwrite($fh, '-- ' . app_name() . ' (' . school_name() . ") — Backup Database\n");
             fwrite($fh, '-- Dibuat pada: ' . date('Y-m-d H:i:s') . " WIT (Asia/Jayapura)\n\n");
             fwrite($fh, "SET NAMES utf8mb4;\nSET TIME_ZONE = '+09:00';\nSET FOREIGN_KEY_CHECKS = 0;\n\n");
 

@@ -90,18 +90,18 @@ class AdminLessonplanController extends Controller
         $academicYearId = (int) $this->request->post('academic_year_id', 0);
 
         if ($subjectId <= 0 || $academicYearId <= 0) {
-            Session::setFlash('error', 'Mata pelajaran dan semester wajib dipilih.');
+            Session::setFlash('error_message', 'Mata pelajaran dan semester wajib dipilih.');
             $this->redirect('/admin/kurikulum-rpp');
         }
 
         if (!isset($_FILES['rpp_file']) || !is_array($_FILES['rpp_file'])) {
-            Session::setFlash('error', 'Dokumen RPP wajib diunggah.');
+            Session::setFlash('error_message', 'Dokumen RPP wajib diunggah.');
             $this->redirect('/admin/kurikulum-rpp');
         }
 
         $upload = $this->fileUploadService->store($_FILES['rpp_file'], 'lesson_plans', ['pdf', 'doc', 'docx']);
         if (!$upload['ok']) {
-            Session::setFlash('error', $upload['message']);
+            Session::setFlash('error_message', $upload['message']);
             $this->redirect('/admin/kurikulum-rpp');
         }
 
@@ -109,12 +109,12 @@ class AdminLessonplanController extends Controller
         $newId = $this->lessonPlanModel->create($subjectId, $adminId, $filePath, $academicYearId);
         if ($newId <= 0) {
             $this->fileUploadService->deleteFile($filePath);
-            Session::setFlash('error', 'Gagal menyimpan dokumen RPP ke database.');
+            Session::setFlash('error_message', 'Gagal menyimpan dokumen RPP ke database.');
             $this->redirect('/admin/kurikulum-rpp');
         }
 
         $this->accessLogModel->record($adminId, "Mengunggah dokumen RPP #{$newId} (mapel #{$subjectId}, semester #{$academicYearId})");
-        Session::setFlash('success', 'Dokumen RPP berhasil diunggah.');
+        Session::setFlash('success_message', 'Dokumen RPP berhasil diunggah.');
         $this->redirect('/admin/kurikulum-rpp?ay=' . $academicYearId);
     }
 
@@ -123,14 +123,14 @@ class AdminLessonplanController extends Controller
         $planId = (int) $id;
         $plan = $this->lessonPlanModel->getById($planId);
         if (!$plan) {
-            Session::setFlash('error', 'Dokumen RPP tidak ditemukan.');
+            Session::setFlash('error_message', 'Dokumen RPP tidak ditemukan.');
             $this->redirect('/admin/kurikulum-rpp');
         }
 
         $baseName = 'RPP-' . (string) ($plan['subject_name'] ?? 'Mapel') . '-' . (string) ($plan['semester'] ?? '');
         $ok = $this->fileUploadService->streamDownload((string) ($plan['file_path'] ?? ''), $baseName);
         if (!$ok) {
-            Session::setFlash('error', 'File fisik dokumen RPP tidak ditemukan di server.');
+            Session::setFlash('error_message', 'File fisik dokumen RPP tidak ditemukan di server.');
             $this->redirect('/admin/kurikulum-rpp');
         }
     }
@@ -141,16 +141,16 @@ class AdminLessonplanController extends Controller
         $planId = (int) $id;
         $plan = $this->lessonPlanModel->getById($planId);
         if (!$plan) {
-            Session::setFlash('error', 'Dokumen RPP tidak ditemukan.');
+            Session::setFlash('error_message', 'Dokumen RPP tidak ditemukan.');
             $this->redirect('/admin/kurikulum-rpp');
         }
 
         if ($this->lessonPlanModel->delete($planId)) {
             $this->fileUploadService->deleteFile((string) ($plan['file_path'] ?? ''));
             $this->accessLogModel->record($adminId, "Menghapus dokumen RPP #{$planId} (" . (string) ($plan['subject_name'] ?? '') . ')');
-            Session::setFlash('success', 'Dokumen RPP berhasil dihapus.');
+            Session::setFlash('success_message', 'Dokumen RPP berhasil dihapus.');
         } else {
-            Session::setFlash('error', 'Gagal menghapus dokumen RPP.');
+            Session::setFlash('error_message', 'Gagal menghapus dokumen RPP.');
         }
 
         $this->redirect('/admin/kurikulum-rpp');

@@ -16,10 +16,10 @@
                 </div>
                 <div>
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        Tahun Ajaran Aktif: <?= htmlspecialchars(($data['activeYear']['year_name'] ?? '-') . ' ' . ($data['activeYear']['semester'] ?? '')) ?>
+                        Tahun Ajaran Aktif: <?= e(($data['activeYear']['year_name'] ?? '-') . ' ' . ($data['activeYear']['semester'] ?? '')) ?>
                     </span>
                     <h3 class="text-lg sm:text-xl font-bold text-slate-800 dark:text-white mt-0.5">
-                        Selamat Datang, <?= htmlspecialchars($data['teacherName'] ?? 'Bapak/Ibu Guru') ?>
+                        Selamat Datang, <?= e($data['teacherName'] ?? 'Bapak/Ibu Guru') ?>
                     </h3>
                 </div>
             </div>
@@ -42,7 +42,7 @@
                         </div>
                     </div>
                     <div class="text-3xl font-extrabold text-slate-800 dark:text-white mb-1">
-                        <?= htmlspecialchars($data['totalAssignedClasses'] ?? 0) ?>
+                        <?= e($data['totalAssignedClasses'] ?? 0) ?>
                     </div>
                     <p class="text-xs text-slate-400 dark:text-slate-500">Rombongan Belajar</p>
                 </div>
@@ -64,7 +64,7 @@
                         </div>
                     </div>
                     <div class="text-3xl font-extrabold text-slate-800 dark:text-white mb-1">
-                        <?= htmlspecialchars($data['totalQuestions'] ?? 0) ?>
+                        <?= e($data['totalQuestions'] ?? 0) ?>
                     </div>
                     <p class="text-xs text-slate-400 dark:text-slate-500">Total Soal Dibuat</p>
                 </div>
@@ -86,7 +86,7 @@
                         </div>
                     </div>
                     <div class="text-3xl font-extrabold text-slate-800 dark:text-white mb-1">
-                        <?= htmlspecialchars($data['totalTeachingMaterials'] ?? 0) ?>
+                        <?= e($data['totalTeachingMaterials'] ?? 0) ?>
                     </div>
                     <p class="text-xs text-slate-400 dark:text-slate-500">Materi Terpublikasi</p>
                 </div>
@@ -108,7 +108,7 @@
                         </div>
                     </div>
                     <div class="text-3xl font-extrabold text-slate-800 dark:text-white mb-1">
-                        <?= htmlspecialchars($data['totalPendingGrading'] ?? 0) ?>
+                        <?= e($data['totalPendingGrading'] ?? 0) ?>
                     </div>
                     <p class="text-xs text-slate-400 dark:text-slate-500">Jawaban Esai / Tugas</p>
                 </div>
@@ -141,11 +141,11 @@
                                 <div class="border border-slate-200/80 dark:border-slate-700 rounded-2xl p-4 bg-slate-50/50 dark:bg-slate-700/30 flex items-center justify-between">
                                     <div class="flex items-center gap-3">
                                         <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-sky-400 flex items-center justify-center font-bold text-sm">
-                                            <?= htmlspecialchars($assign['class_name'] ?? '-') ?>
+                                            <?= e($assign['class_name'] ?? '-') ?>
                                         </div>
                                         <div>
-                                            <h5 class="text-sm font-bold text-slate-800 dark:text-slate-100"><?= htmlspecialchars($assign['subject_name'] ?? '-') ?></h5>
-                                            <span class="text-xs text-slate-400 dark:text-slate-500">Kelas <?= htmlspecialchars($assign['class_name'] ?? '-') ?></span>
+                                            <h5 class="text-sm font-bold text-slate-800 dark:text-slate-100"><?= e($assign['subject_name'] ?? '-') ?></h5>
+                                            <span class="text-xs text-slate-400 dark:text-slate-500">Kelas <?= e($assign['class_name'] ?? '-') ?></span>
                                         </div>
                                     </div>
                                     <a href="<?= base_url('/guru/bahan-ajar') ?>" class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-white dark:hover:bg-slate-700 transition-all">

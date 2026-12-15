@@ -54,7 +54,7 @@ if (!empty($data['academic_years'])) {
                 <div class="space-y-1">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tahun Aktif</span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 leading-tight">
-                        <?= htmlspecialchars($activeYear) ?>
+                        <?= e($activeYear) ?>
                     </h3>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -67,7 +67,7 @@ if (!empty($data['academic_years'])) {
                 <div class="space-y-1">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Semester Berjalan</span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white leading-tight">
-                        <?= htmlspecialchars($activeSemester) ?>
+                        <?= e($activeSemester) ?>
                     </h3>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -141,10 +141,10 @@ if (!empty($data['academic_years'])) {
                                     >
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
-                                            <?= htmlspecialchars($tahunAjaran['year_name']); ?>
+                                            <?= e($tahunAjaran['year_name']); ?>
                                         </td>
                                         <td class="px-6 py-4 text-center font-semibold text-slate-600 dark:text-slate-300">
-                                            <?= htmlspecialchars($tahunAjaran['semester']); ?>
+                                            <?= e($tahunAjaran['semester']); ?>
                                         </td>
                                         <td class="px-6 py-4 text-center">
                                             <?php if ($tahunAjaran['is_active']): ?>

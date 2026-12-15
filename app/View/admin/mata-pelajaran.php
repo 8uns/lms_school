@@ -135,7 +135,7 @@ if (!empty($data['subjects'])) {
                                     >
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
-                                            <?= htmlspecialchars($item['subject_name']); ?>
+                                            <?= e($item['subject_name']); ?>
                                         </td>
                                         <td class="px-4 py-4">
                                             <div class="flex items-center justify-center gap-1">

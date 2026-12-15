@@ -173,20 +173,20 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                                     <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
                                         <td class="px-4 py-4 font-medium text-slate-400 dark:text-slate-500"><?= $no++; ?></td>
                                         <td class="px-6 py-4 text-left font-bold text-slate-800 dark:text-white">
-                                            <?= htmlspecialchars($assigment['teacher_name']); ?>
+                                            <?= e($assigment['teacher_name']); ?>
                                         </td>
                                         <td class="px-6 py-4 text-left font-medium">
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
-                                                <?= htmlspecialchars($assigment['subject_name']); ?>
+                                                <?= e($assigment['subject_name']); ?>
                                             </span>
                                         </td>
                                         <td class="px-4 py-4">
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 dark:bg-sky-950/40 text-blue-600 dark:text-sky-400 border border-blue-100 dark:border-sky-900/50">
-                                                <?= htmlspecialchars($assigment['class_name']); ?>
+                                                <?= e($assigment['class_name']); ?>
                                             </span>
                                         </td>
                                         <td class="px-4 py-4 text-slate-500 dark:text-slate-400 font-medium">
-                                            <?= htmlspecialchars($assigment['period_name']); ?>
+                                            <?= e($assigment['period_name']); ?>
                                         </td>
                                         <td class="px-4 py-4">
                                             <div class="flex items-center justify-center gap-1">
@@ -279,7 +279,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                         <select required name="teacher_id" class="w-full border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors">
                             <option value="">-- Pilih Guru --</option>
                             <?php foreach ($data['guru'] as $val): ?>
-                                <option value="<?= $val['id'] ?>"><?= htmlspecialchars($val['full_name']) ?></option>
+                                <option value="<?= $val['id'] ?>"><?= e($val['full_name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -289,7 +289,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                         <select required name="subject_id" class="w-full border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors">
                             <option value="">-- Pilih Mapel --</option>
                             <?php foreach ($data['subject'] as $val): ?>
-                                <option value="<?= $val['id'] ?>"><?= htmlspecialchars($val['subject_name']) ?></option>
+                                <option value="<?= $val['id'] ?>"><?= e($val['subject_name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -299,7 +299,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                         <select required name="classroom_id" class="w-full border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors">
                             <option value="">-- Pilih Kelas --</option>
                             <?php foreach ($data['classrooms'] as $val): ?>
-                                <option value="<?= $val['id'] ?>"><?= htmlspecialchars($val['class_name']) ?></option>
+                                <option value="<?= $val['id'] ?>"><?= e($val['class_name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -309,7 +309,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                         <select required name="academic_year_id" class="w-full border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors">
                             <option value="">-- Pilih Tahun Ajaran --</option>
                             <?php foreach ($data['academic_years'] as $val): ?>
-                                <option value="<?= $val['id'] ?>"><?= htmlspecialchars($val['year_name'] . ' - Semester ' . $val['semester']) ?></option>
+                                <option value="<?= $val['id'] ?>"><?= e($val['year_name'] . ' - Semester ' . $val['semester']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -358,7 +358,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                             <option value="">-- Pilih Guru --</option>
                             <?php foreach ($data['guru'] as $val): ?>
                                 <option :selected="data.teacher_id == '<?= $val['id'] ?>'" value="<?= $val['id'] ?>">
-                                    <?= htmlspecialchars($val['full_name']) ?>
+                                    <?= e($val['full_name']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -370,7 +370,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                             <option value="">-- Pilih Mapel --</option>
                             <?php foreach ($data['subject'] as $val): ?>
                                 <option :selected="data.subject_id == '<?= $val['id'] ?>'" value="<?= $val['id'] ?>">
-                                    <?= htmlspecialchars($val['subject_name']) ?>
+                                    <?= e($val['subject_name']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -382,7 +382,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                             <option value="">-- Pilih Kelas --</option>
                             <?php foreach ($data['classrooms'] as $val): ?>
                                 <option :selected="data.classroom_id == '<?= $val['id'] ?>'" value="<?= $val['id'] ?>">
-                                    <?= htmlspecialchars($val['class_name']) ?>
+                                    <?= e($val['class_name']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -394,7 +394,7 @@ $totalMapelAssigned = $stats !== null ? (int) ($stats['subjects'] ?? 0) : count(
                             <option value="">-- Pilih Tahun Ajaran --</option>
                             <?php foreach ($data['academic_years'] as $val): ?>
                                 <option :selected="data.academic_year_id == '<?= $val['id'] ?>'" value="<?= $val['id'] ?>">
-                                    <?= htmlspecialchars($val['year_name'] . ' - Semester ' . $val['semester']) ?>
+                                    <?= e($val['year_name'] . ' - Semester ' . $val['semester']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>

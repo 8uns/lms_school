@@ -57,6 +57,27 @@ if (!function_exists('csrf_field')) {
     }
 }
 
+if (!function_exists('app_name')) {
+    function app_name(): string
+    {
+        return (string) (\Config\App::get()['name'] ?? 'LMS Sekolah');
+    }
+}
+
+if (!function_exists('school_name')) {
+    function school_name(): string
+    {
+        return (string) (\Config\App::get()['school_name'] ?? 'Sekolah');
+    }
+}
+
+if (!function_exists('school_short_name')) {
+    function school_short_name(): string
+    {
+        return (string) (\Config\App::get()['short_name'] ?? 'Sekolah');
+    }
+}
+
 if (!function_exists('dd')) {
     function dd(mixed $data): void
     {

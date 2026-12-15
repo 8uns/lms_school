@@ -138,6 +138,7 @@ Browser → public/index.php → routes/web.php → Router
    ```
 
 ### Perintah Berguna Lainnya
+- Jalankan smoke test keamanan & rute: `php tests/SmokeTest.php`
 - Cek sintaks PHP: `php -l <path/file.php>`
 - Build CSS satu kali (produksi): `npx tailwindcss -i public/assets/css/input.css -o public/assets/css/style.css`
 - Ekspor skema DB tanpa data: `mysqldump -u root -p --no-data lms_school_db > database/migration/schema.sql`
@@ -147,3 +148,4 @@ Browser → public/index.php → routes/web.php → Router
 ## Dokumentasi Lanjutan
 - [docs/PANDUAN-PENGGUNAAN.md](docs/PANDUAN-PENGGUNAAN.md) — panduan penggunaan lengkap untuk **SuperAdmin**, **Admin**, **Guru**, dan **Siswa** (termasuk alur persiapan semester, pembuatan asesmen, monitoring waktu live, aturan pengawas layar ujian, koreksi manual, dan FAQ).
 - [docs/STRUKTUR-KODE.md](docs/STRUKTUR-KODE.md) — panduan membaca kode, penjelasan engine `app/Core/` & middleware, peta lengkap modul, cara menambah fitur baru, serta catatan deployment multi-sekolah.
+- [docs/DEPLOY-PRODUKSI.md](docs/DEPLOY-PRODUKSI.md) — panduan instalasi produksi, contoh konfigurasi Nginx, tuning PHP-FPM/OPcache/MySQL untuk 500 siswa bersamaan, dan checklist pra-ujian.
