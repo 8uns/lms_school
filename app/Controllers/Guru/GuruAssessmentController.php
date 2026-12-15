@@ -239,30 +239,105 @@ class GuruAssessmentController extends Controller
     {
         $teacherId = (int) Session::get('user_id', 0);
         $selectedId = (int) $assessmentId;
+        $selectedAssessment = null;
 
-        if ($selectedId > 0 && !$this->assessmentsModel->getByIdForTeacher($selectedId, $teacherId)) {
-            http_response_code(403);
-            View::renderPage('errors/403');
-            exit;
+        if ($selectedId > 0) {
+            $selectedAssessment = $this->assessmentsModel->getByIdForTeacher($selectedId, $teacherId);
+            if (!$selectedAssessment) {
+                http_response_code(403);
+                View::renderPage('errors/403');
+                exit;
+            }
         }
 
         // Tutup otomatis submission siswa offline yang sudah lewat waktu + toleransi
         $this->assessmentService->closeExpiredSubmissionsForTeacher($teacherId, $selectedId);
 
+        $academicYears = $this->academicYearsModel->getAcademicYears();
+        $activeYearId = $this->academicYearsModel->getActiveId();
+
+        if (is_array($selectedAssessment)) {
+            $selectedAyId = (int) $selectedAssessment['academic_year_id'];
+        } else {
+            $rawAy = $this->request->get('ay', 0);
+            $selectedAyId = (is_numeric($rawAy) && (int) $rawAy > 0) ? (int) $rawAy : $activeYearId;
+        }
+        $isActiveSemester = ($selectedAyId === $activeYearId && $activeYearId > 0);
+
+        $rawScope = strtolower(trim((string) ($this->request->get('scope', ''))));
+        if (!in_array($rawScope, ['priority', 'ongoing', 'today', 'all'], true)) {
+            $scope = ($isActiveSemester && $selectedId === 0) ? 'priority' : 'all';
+        } else {
+            $scope = $rawScope;
+        }
+
         $data = $this->baseData('Monitoring Ujian');
         $publishedAssessments = array_values(array_filter(
-            $this->assessmentsModel->getByTeacher($teacherId),
+            $this->assessmentsModel->getByTeacher($teacherId, $selectedAyId),
             static fn ($a) => $a['status'] === 'Publish'
         ));
+
+        $scopeCounts = [
+            'priority' => 0,
+            'ongoing' => 0,
+            'today' => 0,
+            'all' => count($publishedAssessments),
+        ];
+        foreach ($publishedAssessments as $a) {
+            $ongoing = !empty($a['is_ongoing']);
+            $today = !empty($a['is_today']);
+            if ($ongoing) {
+                $scopeCounts['ongoing']++;
+            }
+            if ($today) {
+                $scopeCounts['today']++;
+            }
+            if ($ongoing || $today) {
+                $scopeCounts['priority']++;
+            }
+        }
+
+        if ($selectedId > 0) {
+            $visibleAssessments = array_values(array_filter(
+                $publishedAssessments,
+                static fn ($a) => (int) $a['id'] === $selectedId
+            ));
+        } else {
+            $visibleAssessments = array_values(array_filter($publishedAssessments, static function (array $a) use ($scope): bool {
+                $ongoing = !empty($a['is_ongoing']);
+                $today = !empty($a['is_today']);
+                return match ($scope) {
+                    'ongoing' => $ongoing,
+                    'today' => $today,
+                    'priority' => $ongoing || $today,
+                    default => true,
+                };
+            }));
+            usort($visibleAssessments, static function (array $a, array $b): int {
+                $pA = !empty($a['is_ongoing']) ? 0 : (!empty($a['is_today']) ? 1 : 2);
+                $pB = !empty($b['is_ongoing']) ? 0 : (!empty($b['is_today']) ? 1 : 2);
+                if ($pA !== $pB) {
+                    return $pA <=> $pB;
+                }
+                return strcmp((string) ($b['start_time'] ?? ''), (string) ($a['start_time'] ?? ''));
+            });
+        }
+
+        $data['academic_years'] = $academicYears;
+        $data['active_year_id'] = $activeYearId;
+        $data['selected_ay_id'] = $selectedAyId;
+        $data['is_active_semester'] = $isActiveSemester;
+        $data['scope'] = $scope;
+        $data['scope_counts'] = $scopeCounts;
         $data['assessments'] = $publishedAssessments;
-        $data['visible_assessments'] = $selectedId > 0
-            ? array_values(array_filter($publishedAssessments, static fn ($a) => (int) $a['id'] === $selectedId))
-            : $publishedAssessments;
+        $data['visible_assessments'] = array_slice($visibleAssessments, 0, 9);
+        $data['visible_assessments_total'] = count($visibleAssessments);
         $data['server_unix_now'] = !empty($publishedAssessments)
             ? (int) ($publishedAssessments[0]['server_unix_now'] ?? time())
             : $this->assessmentsModel->getServerUnixNow();
         $data['tolerance_minutes'] = AssessmentsModel::EXAM_TOLERANCE_MINUTES;
         $data['selected_assessment_id'] = $selectedId;
+
         $search = trim((string) ($this->request->get('q', '')));
         $filterStatus = trim((string) ($this->request->get('status', '')));
         if (!in_array($filterStatus, ['', 'Sedang Mengerjakan', 'Selesai', 'Sudah Dinilai', 'Belum Dikerjakan'], true)) {
@@ -271,11 +346,26 @@ class GuruAssessmentController extends Controller
 
         $page = PaginationHelper::resolvePage($this->request->get('page', 1));
         $basePath = $selectedId > 0 ? '/guru/monitoring-ujian/' . $selectedId : '/guru/monitoring-ujian';
-        $totalFiltered = $this->submissionModel->countMonitoringFiltered($teacherId, $selectedId, $search, $filterStatus);
-        $pagination = PaginationHelper::build($totalFiltered, $page, 15, $basePath, [
+        $queryPersist = [
             'q' => $search,
             'status' => $filterStatus,
-        ]);
+        ];
+        if ($selectedId === 0) {
+            if ($selectedAyId > 0) {
+                $queryPersist['ay'] = (string) $selectedAyId;
+            }
+            $queryPersist['scope'] = $scope;
+        }
+
+        $totalFiltered = $this->submissionModel->countMonitoringFiltered(
+            $teacherId,
+            $selectedId,
+            $search,
+            $filterStatus,
+            $selectedAyId,
+            $scope
+        );
+        $pagination = PaginationHelper::build($totalFiltered, $page, 15, $basePath, $queryPersist);
 
         $monitoringRows = $this->submissionModel->getMonitoringListPaginated(
             $teacherId,
@@ -283,11 +373,13 @@ class GuruAssessmentController extends Controller
             $pagination['per_page'],
             $pagination['offset'],
             $search,
-            $filterStatus
+            $filterStatus,
+            $selectedAyId,
+            $scope
         );
         $studentIds = array_map(static fn ($r) => (int) ($r['student_id'] ?? 0), $monitoringRows);
         $data['monitoring_rows'] = $monitoringRows;
-        $data['monitoring_stats'] = $this->submissionModel->getMonitoringStats($teacherId, $selectedId);
+        $data['monitoring_stats'] = $this->submissionModel->getMonitoringStats($teacherId, $selectedId, $selectedAyId, $scope);
         $data['violation_map'] = $this->accessLogModel->getExamViolationMapForStudents($studentIds);
         $data['max_warnings'] = ExamService::MAX_VIOLATION_WARNINGS;
         $data['search'] = $search;

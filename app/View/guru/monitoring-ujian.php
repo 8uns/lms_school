@@ -3,12 +3,31 @@
 /** @var array $data */
 $assessments = is_array($data['assessments'] ?? null) ? $data['assessments'] : [];
 $visibleAssessments = is_array($data['visible_assessments'] ?? null) ? $data['visible_assessments'] : $assessments;
+$visibleAssessmentsTotal = (int) ($data['visible_assessments_total'] ?? count($visibleAssessments));
+$academicYears = is_array($data['academic_years'] ?? null) ? $data['academic_years'] : [];
+$activeYearId = (int) ($data['active_year_id'] ?? 0);
+$selectedAyId = (int) ($data['selected_ay_id'] ?? $activeYearId);
+$isActiveSemester = (bool) ($data['is_active_semester'] ?? true);
+$scope = (string) ($data['scope'] ?? 'priority');
+$scopeCounts = is_array($data['scope_counts'] ?? null) ? $data['scope_counts'] : ['priority' => 0, 'ongoing' => 0, 'today' => 0, 'all' => count($assessments)];
 $rows = is_array($data['monitoring_rows'] ?? null) ? $data['monitoring_rows'] : [];
 $selectedId = (int) ($data['selected_assessment_id'] ?? 0);
 $serverUnixNow = (int) ($data['server_unix_now'] ?? time());
 $toleranceMinutes = (int) ($data['tolerance_minutes'] ?? 5);
 $violationMap = is_array($data['violation_map'] ?? null) ? $data['violation_map'] : [];
 $maxWarnings = (int) ($data['max_warnings'] ?? 2);
+
+$buildScopeUrl = static function (string $targetScope) use ($selectedAyId): string {
+    $params = ['scope' => $targetScope];
+    if ($selectedAyId > 0) {
+        $params['ay'] = (string) $selectedAyId;
+    }
+    return base_url('/guru/monitoring-ujian') . '?' . http_build_query($params);
+};
+
+$reloadUrl = $selectedId > 0
+    ? base_url('/guru/monitoring-ujian/' . $selectedId)
+    : $buildScopeUrl($scope);
 
 $mStats = is_array($data['monitoring_stats'] ?? null) ? $data['monitoring_stats'] : null;
 $countWorking = $mStats !== null ? (int) ($mStats['working'] ?? 0) : 0;
@@ -73,10 +92,29 @@ $monitoringTimePayload = [
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Filter Semester / Tahun Ajaran (termasuk riwayat tahun sebelumnya) -->
                 <select onchange="window.location.href = this.value"
+                        aria-label="Filter Tahun Ajaran dan Semester"
                         class="px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option value="<?= e(base_url('/guru/monitoring-ujian')) ?>" <?= $selectedId === 0 ? 'selected' : '' ?>>
-                        Semua Asesmen Publish (Semester Aktif)
+                    <?php foreach ($academicYears as $ay): ?>
+                        <?php
+                        $ayId = (int) $ay['id'];
+                        $ayDefaultScope = ($ayId === $activeYearId) ? 'priority' : 'all';
+                        $ayUrl = base_url('/guru/monitoring-ujian') . '?' . http_build_query(['ay' => (string) $ayId, 'scope' => $ayDefaultScope]);
+                        $ayText = ($ay['year_name'] ?? '-') . ' - ' . ($ay['semester'] ?? '-') . ($ayId === $activeYearId ? ' (Aktif)' : ' (Riwayat)');
+                        ?>
+                        <option value="<?= e($ayUrl) ?>" <?= $selectedAyId === $ayId ? 'selected' : '' ?>>
+                            T.A. <?= e($ayText) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+
+                <!-- Filter Asesmen Spesifik -->
+                <select onchange="window.location.href = this.value"
+                        aria-label="Filter Asesmen"
+                        class="px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-xs sm:max-w-sm">
+                    <option value="<?= e($buildScopeUrl($isActiveSemester ? $scope : 'all')) ?>" <?= $selectedId === 0 ? 'selected' : '' ?>>
+                        Semua Asesmen di Semester Ini (<?= count($assessments) ?>)
                     </option>
                     <?php foreach ($assessments as $a): ?>
                         <option value="<?= e(base_url('/guru/monitoring-ujian/' . (int) $a['id'])) ?>"
@@ -85,7 +123,8 @@ $monitoringTimePayload = [
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <a href="<?= e(base_url($selectedId > 0 ? '/guru/monitoring-ujian/' . $selectedId : '/guru/monitoring-ujian')) ?>"
+
+                <a href="<?= e($reloadUrl) ?>"
                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 shadow-sm transition-all">
                     <i class="ri-refresh-line text-base"></i>
                     <span>Muat Ulang</span>
@@ -93,14 +132,61 @@ $monitoringTimePayload = [
             </div>
         </div>
 
+        <!-- Tab Prioritas Filter Waktu (hanya saat tidak mengunci 1 asesmen) -->
+        <?php if ($selectedId === 0): ?>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
+                    <?php
+                    $tabs = [
+                        'priority' => ['label' => 'Prioritas (Berlangsung / Hari Ini)', 'icon' => 'ri-flashlight-line', 'count' => (int) ($scopeCounts['priority'] ?? 0)],
+                        'ongoing' => ['label' => 'Sedang Berlangsung', 'icon' => 'ri-live-line', 'count' => (int) ($scopeCounts['ongoing'] ?? 0)],
+                        'today' => ['label' => 'Hari Ini', 'icon' => 'ri-calendar-check-line', 'count' => (int) ($scopeCounts['today'] ?? 0)],
+                        'all' => ['label' => 'Semua Semester Ini', 'icon' => 'ri-archive-line', 'count' => (int) ($scopeCounts['all'] ?? 0)],
+                    ];
+                    ?>
+                    <?php foreach ($tabs as $key => $t): ?>
+                        <?php $isActiveTab = ($scope === $key); ?>
+                        <a href="<?= e($buildScopeUrl($key)) ?>"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all <?= $isActiveTab
+                               ? 'bg-blue-600 text-white shadow-xs'
+                               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60' ?>">
+                            <i class="<?= e($t['icon']) ?>"></i>
+                            <span><?= e($t['label']) ?></span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] <?= $isActiveTab ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300' ?>">
+                                <?= $t['count'] ?>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+
+                <?php if (!$isActiveSemester): ?>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                        <i class="ri-history-line"></i>
+                        Mode Riwayat Semester Sebelumnya
+                    </span>
+                <?php endif; ?>
+            </div>
+        <?php else: ?>
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-blue-50/70 dark:bg-sky-950/30 border border-blue-200/80 dark:border-sky-800/60 text-xs sm:text-sm">
+                <span class="font-semibold text-blue-800 dark:text-sky-200 flex items-center gap-2">
+                    <i class="ri-focus-3-line text-base"></i>
+                    Sedang memantau 1 asesmen spesifik.
+                </span>
+                <a href="<?= e($buildScopeUrl($isActiveSemester ? 'priority' : 'all')) ?>"
+                   class="font-bold text-blue-700 dark:text-sky-300 hover:underline shrink-0">
+                    ← Kembali ke Semua Asesmen
+                </a>
+            </div>
+        <?php endif; ?>
+
         <!-- Waktu Live Setiap Asesmen -->
         <?php if (!empty($visibleAssessments)): ?>
             <section class="space-y-3">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <i class="ri-timer-flash-line text-lg text-blue-600 dark:text-sky-400"></i>
                         <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Waktu Live Asesmen (<?= count($visibleAssessments) ?>)
+                            Waktu Live Asesmen (<?= count($visibleAssessments) ?><?= $visibleAssessmentsTotal > count($visibleAssessments) ? ' dari ' . $visibleAssessmentsTotal : '' ?>)
                         </h2>
                     </div>
                     <span class="text-xs text-slate-400 dark:text-slate-500">
@@ -174,6 +260,27 @@ $monitoringTimePayload = [
                     <?php endforeach; ?>
                 </div>
             </section>
+        <?php elseif ($selectedId === 0 && !empty($assessments) && $scope !== 'all'): ?>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-blue-50 dark:bg-sky-950/50 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                        <i class="ri-calendar-event-line text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-slate-800 dark:text-white">
+                            Tidak ada asesmen yang sedang berlangsung atau dijadwalkan hari ini.
+                        </p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Terdapat <strong><?= count($assessments) ?></strong> asesmen Publish pada semester ini yang dapat Anda lihat riwayatnya.
+                        </p>
+                    </div>
+                </div>
+                <a href="<?= e($buildScopeUrl('all')) ?>"
+                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors shrink-0">
+                    <span>Tampilkan Semua Semester Ini</span>
+                    <i class="ri-arrow-right-line"></i>
+                </a>
+            </div>
         <?php endif; ?>
 
         <!-- 4 Stat Cards -->
@@ -199,6 +306,12 @@ $monitoringTimePayload = [
         <!-- Tabel Peserta -->
         <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/80 shadow-xs overflow-hidden">
             <form method="GET" action="<?= e(base_url($selectedId > 0 ? '/guru/monitoring-ujian/' . $selectedId : '/guru/monitoring-ujian')) ?>" class="p-5 border-b border-slate-100 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <?php if ($selectedId === 0): ?>
+                    <?php if ($selectedAyId > 0): ?>
+                        <input type="hidden" name="ay" value="<?= $selectedAyId ?>">
+                    <?php endif; ?>
+                    <input type="hidden" name="scope" value="<?= e($scope) ?>">
+                <?php endif; ?>
                 <div class="relative flex-1 max-w-md">
                     <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
                     <input type="text" name="q" value="<?= e($data['search'] ?? '') ?>" placeholder="Cari nama siswa, NISN, atau kelas..."

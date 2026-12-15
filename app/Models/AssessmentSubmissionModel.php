@@ -204,12 +204,33 @@ class AssessmentSubmissionModel
     }
 
     /**
+     * Klausa filter waktu monitoring (berbasis waktu server WIT MySQL).
+     */
+    private function buildMonitoringScopeClause(string $scope): string
+    {
+        $tol = AssessmentsModel::EXAM_TOLERANCE_MINUTES;
+        $ongoingExpr = "(NOW() >= a.start_time AND NOW() <= DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE))";
+        $todayExpr = '(DATE(a.start_time) = CURDATE())';
+
+        return match ($scope) {
+            'ongoing' => " AND {$ongoingExpr}",
+            'today' => " AND {$todayExpr}",
+            'priority' => " AND ({$ongoingExpr} OR {$todayExpr})",
+            default => '',
+        };
+    }
+
+    /**
      * Statistik 4 status peserta untuk halaman Monitoring (1 query agregasi tanpa tarik seluruh baris).
      *
      * @return array{working: int, done: int, graded: int, not_started: int}
      */
-    public function getMonitoringStats(int $teacherId, int $assessmentId = 0): array
-    {
+    public function getMonitoringStats(
+        int $teacherId,
+        int $assessmentId = 0,
+        int $academicYearId = 0,
+        string $scope = 'all'
+    ): array {
         $sql = "SELECT
                     SUM(CASE WHEN sub.status = 'Sedang Mengerjakan' THEN 1 ELSE 0 END) AS working,
                     SUM(CASE WHEN sub.status = 'Selesai' THEN 1 ELSE 0 END) AS done,
@@ -229,7 +250,13 @@ class AssessmentSubmissionModel
             $sql .= ' AND a.id = ?';
             $params[] = $assessmentId;
         } else {
-            $sql .= ' AND ay.is_active = 1';
+            if ($academicYearId > 0) {
+                $sql .= ' AND ay.id = ?';
+                $params[] = $academicYearId;
+            } else {
+                $sql .= ' AND ay.is_active = 1';
+            }
+            $sql .= $this->buildMonitoringScopeClause($scope);
         }
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
@@ -242,8 +269,14 @@ class AssessmentSubmissionModel
         ];
     }
 
-    public function countMonitoringFiltered(int $teacherId, int $assessmentId = 0, string $search = '', string $status = ''): int
-    {
+    public function countMonitoringFiltered(
+        int $teacherId,
+        int $assessmentId = 0,
+        string $search = '',
+        string $status = '',
+        int $academicYearId = 0,
+        string $scope = 'all'
+    ): int {
         $sql = "SELECT COUNT(*)
                 FROM assessments a
                 JOIN teacher_assignments ta ON a.teacher_assignment_id = ta.id
@@ -259,7 +292,13 @@ class AssessmentSubmissionModel
             $sql .= ' AND a.id = ?';
             $params[] = $assessmentId;
         } else {
-            $sql .= ' AND ay.is_active = 1';
+            if ($academicYearId > 0) {
+                $sql .= ' AND ay.id = ?';
+                $params[] = $academicYearId;
+            } else {
+                $sql .= ' AND ay.is_active = 1';
+            }
+            $sql .= $this->buildMonitoringScopeClause($scope);
         }
         if (in_array($status, ['Sedang Mengerjakan', 'Selesai', 'Sudah Dinilai', 'Belum Dikerjakan'], true)) {
             $sql .= " AND COALESCE(sub.status, 'Belum Dikerjakan') = ?";
@@ -283,10 +322,13 @@ class AssessmentSubmissionModel
         int $limit = 15,
         int $offset = 0,
         string $search = '',
-        string $status = ''
+        string $status = '',
+        int $academicYearId = 0,
+        string $scope = 'all'
     ): array {
         $limit = max(1, min(50, $limit));
         $offset = max(0, $offset);
+        $tol = AssessmentsModel::EXAM_TOLERANCE_MINUTES;
 
         $sql = "SELECT a.id AS assessment_id, a.title, a.category, a.start_time, a.duration_minutes,
                        DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE) AS end_time,
@@ -311,7 +353,13 @@ class AssessmentSubmissionModel
             $sql .= ' AND a.id = ?';
             $intParams[] = $assessmentId;
         } else {
-            $sql .= ' AND ay.is_active = 1';
+            if ($academicYearId > 0) {
+                $sql .= ' AND ay.id = ?';
+                $intParams[] = $academicYearId;
+            } else {
+                $sql .= ' AND ay.is_active = 1';
+            }
+            $sql .= $this->buildMonitoringScopeClause($scope);
         }
         if (in_array($status, ['Sedang Mengerjakan', 'Selesai', 'Sudah Dinilai', 'Belum Dikerjakan'], true)) {
             $sql .= " AND COALESCE(sub.status, 'Belum Dikerjakan') = ?";
@@ -324,7 +372,9 @@ class AssessmentSubmissionModel
             array_push($strParams, $like, $like, $like, $like);
         }
 
-        $sql .= ' ORDER BY a.start_time DESC, c.class_name ASC, u.full_name ASC LIMIT ? OFFSET ?';
+        $sql .= " ORDER BY (NOW() >= a.start_time AND NOW() <= DATE_ADD(DATE_ADD(a.start_time, INTERVAL a.duration_minutes MINUTE), INTERVAL {$tol} MINUTE)) DESC,
+                           a.start_time DESC, c.class_name ASC, u.full_name ASC
+                  LIMIT ? OFFSET ?";
         $stmt = $this->db->prepare($sql);
         $idx = 1;
         foreach ($intParams as $v) {
