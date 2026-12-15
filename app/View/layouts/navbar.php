@@ -167,12 +167,14 @@
                             <span>Edit Profil</span>
                         </a>
                     </li>
+                    <?php if (in_array((string) ($role ?? ''), ['Admin', 'Guru', 'Siswa'], true)): ?>
                     <li>
-                        <a href="#" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-sky-400 transition-colors">
-                            <i class="ri-questionnaire-line text-base"></i>
-                            <span>Bantuan</span>
+                        <a href="<?= e(base_url('/panduan')) ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-sky-400 transition-colors">
+                            <i class="ri-book-open-line text-base"></i>
+                            <span>Panduan Penggunaan</span>
                         </a>
                     </li>
+                    <?php endif; ?>
                     <li class="border-t border-slate-100 dark:border-slate-700/60 pt-1">
                         <form action="<?= e(base_url('/logout')) ?>" method="POST">
                             <?= csrf_field() ?>

@@ -236,6 +236,16 @@ class Sidebar
                     'sublabel' => false,
                 ],
 
+                [
+                    'CategoryLabel' => 'Bantuan',
+                ],
+                [
+                    'label' => 'Panduan Penggunaan',
+                    'url' => '/panduan',
+                    'icon' => 'ri-book-open-fill',
+                    'sublabel' => false,
+                ],
+
             ],
             // GURU SIDEBAR
             'Guru' => [
@@ -312,6 +322,16 @@ class Sidebar
                     'sublabel' => false,
                 ],
 
+                [
+                    'CategoryLabel' => 'Bantuan',
+                ],
+                [
+                    'label' => 'Panduan Penggunaan',
+                    'url' => '/panduan',
+                    'icon' => 'ri-book-open-fill',
+                    'sublabel' => false,
+                ],
+
             ],
             // SISWA SIDEBAR
             'Siswa' => [
@@ -366,6 +386,16 @@ class Sidebar
                     'url' => '/siswa/nilai',
                     'icon' => 'ri-info-card-fill',
                     'sublabel' => false
+                ],
+
+                [
+                    'CategoryLabel' => 'Bantuan',
+                ],
+                [
+                    'label' => 'Panduan Penggunaan',
+                    'url' => '/panduan',
+                    'icon' => 'ri-book-open-fill',
+                    'sublabel' => false,
                 ],
 
             ],

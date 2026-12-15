@@ -143,4 +143,5 @@ Browser → public/index.php → routes/web.php → Router
 ---
 
 ## Dokumentasi Lanjutan
+- [docs/PANDUAN-PENGGUNAAN.md](docs/PANDUAN-PENGGUNAAN.md) — panduan penggunaan lengkap untuk **SuperAdmin**, **Admin**, **Guru**, dan **Siswa** (termasuk alur persiapan semester, pembuatan asesmen, monitoring waktu live, aturan pengawas layar ujian, koreksi manual, dan FAQ).
 - [docs/STRUKTUR-KODE.md](docs/STRUKTUR-KODE.md) — panduan membaca kode, penjelasan engine `app/Core/` & middleware, peta lengkap modul, cara menambah fitur baru, serta catatan deployment multi-sekolah.

@@ -1,0 +1,339 @@
+{
+  "version": "1.0",
+  "updated_at": "15 Desember 2026",
+  "timezone_note": "Seluruh jadwal ujian dan pencatatan waktu menggunakan zona waktu WIT (Asia/Jayapura, UTC+9) langsung dari server.",
+  "common": {
+    "title": "Panduan Umum",
+    "subtitle": "Aturan dasar login, keamanan akun, dan pengaturan tampilan aplikasi.",
+    "sections": [
+      {
+        "id": "login-keamanan",
+        "title": "Login & Keamanan Akun",
+        "icon": "ri-login-circle-line",
+        "badge": "Wajib Tahu",
+        "summary": "Cara masuk ke sistem dengan aman dan ketentuan perlindungan akun.",
+        "steps": [
+          "Buka halaman login dan masukkan Username serta Password dari Admin/Operator sekolah.",
+          "Username Siswa menggunakan NISN; Username Guru dan Admin menggunakan nama akun yang terdaftar.",
+          "Jika salah memasukkan password 5 kali berturut-turut, login pada perangkat tersebut dikunci otomatis selama 5 menit.",
+          "Selalu klik Keluar (Logout) di pojok kanan atas setelah selesai menggunakan aplikasi, terutama pada komputer lab sekolah bersama."
+        ],
+        "tips": [
+          "Jangan membagikan password akun Anda kepada siapa pun."
+        ]
+      },
+      {
+        "id": "wajib-ganti-password",
+        "title": "Wajib Ganti Password Pertama Kali",
+        "icon": "ri-lock-password-line",
+        "badge": "Keamanan",
+        "summary": "Akun baru atau akun yang baru di-reset wajib mengganti password sebelum mengakses menu lain.",
+        "steps": [
+          "Saat pertama kali login, sistem otomatis mengarahkan Anda ke halaman Ganti Password.",
+          "Buat password baru minimal 6 karakter yang mengandung minimal 1 huruf besar (A-Z), 1 angka (0-9), dan 1 simbol (mis. @, #, !, _).",
+          "Masukkan konfirmasi password yang sama lalu klik Simpan Password Baru.",
+          "Setelah berhasil, login kembali menggunakan password baru Anda."
+        ],
+        "tips": [
+          "Catat atau ingat password baru dengan baik agar tidak perlu meminta reset ulang ke Admin."
+        ]
+      },
+      {
+        "id": "tema-tampilan",
+        "title": "Mengganti Tema Gelap / Terang (Dark / Light Mode)",
+        "icon": "ri-contrast-2-line",
+        "badge": "Tampilan",
+        "summary": "Sesuaikan tampilan layar agar nyaman dibaca di ruang terang maupun redup.",
+        "steps": [
+          "Klik tombol ikon Bulan (Dark Mode) atau Matahari (Light Mode) di pojok kanan atas navbar, halaman login, maupun lembar ujian.",
+          "Pilihan tema langsung diterapkan dan tersimpan otomatis pada browser Anda."
+        ],
+        "tips": []
+      }
+    ]
+  },
+  "roles": {
+    "Admin": {
+      "title": "Panduan Admin (Tata Usaha / Operator)",
+      "subtitle": "Langkah berurutan menyiapkan data semester, akun pengguna, rombel siswa, dan penugasan guru.",
+      "icon": "ri-admin-line",
+      "sections": [
+        {
+          "id": "admin-tahun-ajaran",
+          "title": "1. Mengatur Tahun Ajaran & Semester Aktif",
+          "icon": "ri-calendar-event-line",
+          "badge": "Langkah 1",
+          "summary": "Satu baris Tahun Ajaran mewakili satu Semester (Ganjil atau Genap). Wajib ada tepat satu periode aktif.",
+          "steps": [
+            "Buka menu Tahun Ajaran (/admin/tahun-ajaran).",
+            "Tambahkan periode baru dengan mengisi Tahun (contoh: 2025 / 2026) dan Semester (Ganjil atau Genap).",
+            "Aktifkan periode berjalan; sistem otomatis menonaktifkan periode semester sebelumnya."
+          ],
+          "tips": [
+            "Setiap pergantian semester (mis. Ganjil ke Genap), buat baris periode baru agar data rombel dan nilai semester lama tetap rapi."
+          ]
+        },
+        {
+          "id": "admin-master-kelas-mapel",
+          "title": "2. Mengelola Master Kelas & Mata Pelajaran",
+          "icon": "ri-book-2-line",
+          "badge": "Langkah 2",
+          "summary": "Pastikan daftar nama kelas dan mata pelajaran sudah lengkap sebelum menyusun rombel dan penugasan.",
+          "steps": [
+            "Buka menu Kelas (/admin/kelas) untuk menambah, mengubah, atau menghapus nama kelas (contoh: VII A - IX F).",
+            "Buka menu Mata Pelajaran (/admin/mata-pelajaran) untuk mengelola seluruh mata pelajaran sekolah."
+          ],
+          "tips": [
+            "Master kelas tidak terikat tahun ajaran; keanggotaan siswa per semester diatur di menu Rombel Siswa."
+          ]
+        },
+        {
+          "id": "admin-akun-guru-siswa",
+          "title": "3. Mengelola Akun Guru & Siswa (Termasuk Impor Excel)",
+          "icon": "ri-user-add-line",
+          "badge": "Langkah 3",
+          "summary": "Pembuatan akun manual, reset password, serta impor data siswa massal dari file Excel.",
+          "steps": [
+            "Buka menu Akun Guru (/admin/guru) untuk menambah, mengubah, menghapus lunak, atau mereset password guru ke default (sama dengan username).",
+            "Buka menu Akun Siswa (/admin/siswa) untuk menambah akun siswa satu per satu (Username = NISN) atau klik Impor Excel (.xlsx / .xls, maksimal 5 MB).",
+            "Akun yang baru dibuat atau di-reset otomatis wajib mengganti password saat login pertama kali."
+          ],
+          "tips": [
+            "Pastikan tidak ada NISN ganda pada file Excel agar proses impor berjalan mulus."
+          ]
+        },
+        {
+          "id": "admin-rombel-siswa",
+          "title": "4. Menyusun Rombel Siswa",
+          "icon": "ri-group-3-line",
+          "badge": "Langkah 4",
+          "summary": "Menempatkan siswa ke kelas masing-masing pada semester aktif agar ujian kelas tampil di akun mereka.",
+          "steps": [
+            "Buka menu Rombel Siswa (/admin/rombel-siswa) dan pilih periode semester aktif.",
+            "Pilih kelas tujuan lalu masukkan siswa ke rombel tersebut.",
+            "Satu siswa hanya dapat terdaftar di 1 kelas dalam satu semester yang sama.",
+            "Klik kelas untuk melihat daftar anggota kelas atau mengeluarkan siswa yang pindah."
+          ],
+          "tips": [
+            "Jika siswa melapor ujian tidak muncul, periksa kembali apakah siswa sudah masuk Rombel pada semester aktif."
+          ]
+        },
+        {
+          "id": "admin-penugasan-guru",
+          "title": "5. Mengatur Penugasan Guru",
+          "icon": "ri-briefcase-4-line",
+          "badge": "Langkah 5",
+          "summary": "Menghubungkan Guru dengan Mata Pelajaran dan Kelas yang diampu pada semester aktif.",
+          "steps": [
+            "Buka menu Penugasan Guru (/admin/penugasan-guru) dan pilih semester aktif.",
+            "Klik Tambah Penugasan, lalu pilih Guru, Mata Pelajaran, Kelas, dan Tahun Ajaran.",
+            "Setelah penugasan tersimpan, guru tersebut langsung dapat membuat Bank Soal dan Asesmen untuk kelas terkait."
+          ],
+          "tips": [
+            "Penugasan ganda (guru, mapel, kelas, dan semester yang sama persis) dicegah otomatis oleh sistem."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Mengapa siswa tidak melihat ujian padahal guru sudah Publish?",
+          "a": "Pastikan siswa sudah terdaftar di menu Rombel Siswa untuk kelas dan Tahun Ajaran aktif yang sama dengan penugasan guru."
+        },
+        {
+          "q": "Bagaimana jika guru atau siswa lupa password?",
+          "a": "Buka menu Akun Guru (/admin/guru) atau Akun Siswa (/admin/siswa), lalu lakukan reset atau pembaruan password. Setelah di-reset, pengguna wajib membuat password baru saat login."
+        },
+        {
+          "q": "Mengapa menu Kurikulum/RPP dan Rekapitulasi Data masih menampilkan Coming Soon?",
+          "a": "Kedua modul tersebut masih dalam tahap pengembangan berikutnya. Seluruh modul inti persiapan semester dan ujian sudah aktif penuh."
+        }
+      ]
+    },
+    "Guru": {
+      "title": "Panduan Guru",
+      "subtitle": "Alur lengkap membuat Bank Soal, menyusun & mempublikasikan Asesmen, memantau ujian secara live, koreksi manual, hingga melihat detail jawaban siswa.",
+      "icon": "ri-user-2-line",
+      "sections": [
+        {
+          "id": "guru-bank-soal",
+          "title": "1. Mengelola Bank Soal (4 Tipe Soal)",
+          "icon": "ri-database-2-line",
+          "badge": "Persiapan",
+          "summary": "Buat dan kelola soal Pilihan Ganda, Esai, Portofolio, atau Proyek berdasarkan kelas & mapel yang Anda ampu.",
+          "steps": [
+            "Buka menu Bank Soal (/guru/bank-soal), lalu klik kartu Mata Pelajaran & Kelas tujuan.",
+            "Klik Tambah Soal dan pilih tipe: Pilihan Ganda (isi opsi A-D, opsi E opsional, serta kunci jawaban), Esai, Portofolio, atau Proyek.",
+            "Gunakan kotak pencarian dan filter tipe untuk menemukan soal dengan cepat.",
+            "Soal yang belum dipakai pada asesmen Publish dapat diedit atau dihapus langsung."
+          ],
+          "tips": [
+            "Soal yang sudah masuk asesmen berstatus Publish atau sudah dijawab siswa otomatis berstatus Terkunci untuk menjaga keutuhan nilai. Gunakan tombol Salin untuk membuat duplikat soal baru yang bisa diedit."
+          ]
+        },
+        {
+          "id": "guru-daftar-asesmen",
+          "title": "2. Membuat Asesmen, Mengatur Bobot & Publish",
+          "icon": "ri-file-list-3-line",
+          "badge": "Asesmen",
+          "summary": "Susun jadwal ujian (WIT), pilih butir soal dari bank soal, atur poin, lalu publikasikan ke siswa.",
+          "steps": [
+            "Buka menu Daftar Asesmen (/guru/daftar-asesmen) dan klik Buat Asesmen.",
+            "Pilih Penugasan (Mapel & Kelas), isi Judul, Tipe (Awal/Formatif/Sumatif), Kategori (Pilihan Ganda/Esai/Portofolio/Proyek), Waktu Mulai (WIT), dan Durasi (menit).",
+            "Asesmen baru tersimpan sebagai Draft dan membuka halaman Kelola Soal. Pilih soal dari Bank Soal yang tipenya sesuai kategori asesmen, lalu sesuaikan Bobot Poin tiap soal bila perlu.",
+            "Jika seluruh soal dan jadwal sudah benar, klik Publish Asesmen agar ujian tampil di akun siswa."
+          ],
+          "tips": [
+            "Nilai akhir siswa otomatis dikonversi ke skala 0-100 dengan rumus (Total Poin Diperoleh / Total Bobot Poin) x 100.",
+            "Asesmen hanya bisa di-Publish jika waktu mulai terisi, durasi > 0 menit, dan minimal memiliki 1 soal."
+          ]
+        },
+        {
+          "id": "guru-monitoring",
+          "title": "3. Monitoring Ujian & Waktu Live",
+          "icon": "ri-radar-line",
+          "badge": "Real-Time",
+          "summary": "Pantau jam server WIT, sisa waktu tiap asesmen secara live, status peserta, dan jumlah pelanggaran fokus.",
+          "steps": [
+            "Buka menu Monitoring Ujian (/guru/monitoring-ujian). Anda dapat memantau semua asesmen Publish sekaligus atau memilih satu asesmen melalui dropdown filter / tombol Fokus Kelas Ini.",
+            "Bagian Waktu Live Asesmen menampilkan hitung mundur real-time dalam 4 fase: Belum Dimulai, Sedang Berlangsung, Masa Toleransi (5 menit), dan Waktu Habis.",
+            "Periksa kolom Status (Belum Dikerjakan, Sedang Mengerjakan, Selesai, Sudah Dinilai) dan kolom Pelanggaran (maksimal 2x peringatan; pelanggaran ke-3 otomatis mengakhiri ujian siswa).",
+            "Klik Muat Ulang untuk menyegarkan status peserta terbaru, atau klik Lihat Jawaban pada baris siswa yang sudah mengerjakan."
+          ],
+          "tips": [
+            "Siswa yang offline dan melewati waktu selesai + toleransi 5 menit otomatis ditutup dan dinilai oleh server saat Anda membuka halaman Monitoring atau Daftar Nilai."
+          ]
+        },
+        {
+          "id": "guru-koreksi-manual",
+          "title": "4. Koreksi Manual (Esai, Portofolio & Proyek)",
+          "icon": "ri-edit-box-line",
+          "badge": "Penilaian",
+          "summary": "Beri skor per butir soal dan umpan balik untuk asesmen non-Pilihan Ganda.",
+          "steps": [
+            "Buka menu Koreksi Manual (/guru/koreksi-manual).",
+            "Pilih siswa dari antrean di sebelah kiri (pengumpulan berstatus Perlu Koreksi muncul paling atas).",
+            "Baca jawaban tiap soal, masukkan Poin Diperoleh (0 sampai bobot maksimal soal), dan tambahkan Catatan / Umpan Balik bila diperlukan.",
+            "Klik Simpan Nilai & Tandai Sudah Dinilai. Nilai akhir skala 0-100 otomatis dihitung dan langsung dapat dilihat siswa."
+          ],
+          "tips": [
+            "Asesmen Pilihan Ganda dinilai otomatis oleh server sehingga tidak perlu masuk ke Koreksi Manual."
+          ]
+        },
+        {
+          "id": "guru-daftar-nilai",
+          "title": "5. Daftar Nilai & Detail Jawaban Siswa",
+          "icon": "ri-bar-chart-box-line",
+          "badge": "Rekap",
+          "summary": "Lihat rekap nilai rata-rata, tertinggi, terendah per kelas, serta periksa lembar jawaban tiap siswa.",
+          "steps": [
+            "Buka menu Daftar Nilai (/guru/daftar-nilai) untuk melihat ringkasan setiap asesmen yang sudah dipublikasikan.",
+            "Klik Lihat Siswa pada asesmen yang diinginkan untuk membuka tabel nilai seluruh anggota kelas.",
+            "Klik Lihat Jawaban pada baris siswa mana pun (baik Pilihan Ganda maupun Esai/Portofolio/Proyek) untuk melihat rincian jawaban siswa, perbandingan dengan kunci jawaban, jumlah benar/salah, dan poin per soal."
+          ],
+          "tips": [
+            "Untuk kategori Pilihan Ganda, status Selesai sudah diperlakukan sebagai nilai akhir."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Kenapa soal di Bank Soal tidak bisa saya edit atau hapus?",
+          "a": "Soal tersebut sudah digunakan pada asesmen berstatus Publish atau sudah dijawab siswa. Klik tombol Salin untuk menduplikasi soal menjadi butir baru yang bisa diedit."
+        },
+        {
+          "q": "Bagaimana cara melihat detail jawaban Pilihan Ganda milik siswa?",
+          "a": "Buka Daftar Nilai → klik Lihat Siswa pada asesmen terkait → klik tombol Lihat Jawaban pada baris siswa. Tombol yang sama juga tersedia di halaman Monitoring Ujian."
+        },
+        {
+          "q": "Apa arti badge merah '3 (Auto-Selesai)' pada kolom Pelanggaran di Monitoring?",
+          "a": "Artinya siswa tersebut telah melampaui batas 2x peringatan (keluar layar penuh, membuka tab baru, atau berpindah aplikasi sebanyak 3 kali) sehingga server langsung mengakhiri dan mengumpulkan ujiannya secara otomatis."
+        }
+      ]
+    },
+    "Siswa": {
+      "title": "Panduan Siswa",
+      "subtitle": "Cara melihat jadwal ujian, mematuhi aturan layar penuh, mengerjakan soal dengan aman, serta melihat riwayat dan hasil nilai.",
+      "icon": "ri-user-smile-line",
+      "sections": [
+        {
+          "id": "siswa-daftar-ujian",
+          "title": "1. Melihat & Memulai Ujian Aktif",
+          "icon": "ri-clipboard-line",
+          "badge": "Mulai Ujian",
+          "summary": "Cek jadwal asesmen kelas Anda dan mulai mengerjakan tepat waktu (zona waktu WIT).",
+          "steps": [
+            "Buka menu Daftar Ujian Aktif (/siswa/assessment).",
+            "Periksa jadwal Mulai hingga Selesai (WIT), durasi, dan jumlah soal.",
+            "Jika status sudah Sedang Berlangsung, klik Mulai Ujian (atau Lanjutkan Ujian jika sempat terputus).",
+            "Jika masuk terlambat, batas waktu selesai tetap sama sesuai jadwal asesmen, sehingga Anda mendapat sisa waktu yang tersisa."
+          ],
+          "tips": [
+            "Pastikan koneksi internet stabil dan baterai HP/laptop cukup sebelum menekan Mulai Ujian."
+          ]
+        },
+        {
+          "id": "siswa-aturan-pengawasan",
+          "title": "2. Aturan Layar Penuh & Pengawas Fokus (Penting!)",
+          "icon": "ri-fullscreen-line",
+          "badge": "Wajib Patuh",
+          "summary": "Ujian berjalan dalam mode layar penuh dengan deteksi perpindahan tab dan aplikasi.",
+          "steps": [
+            "Saat lembar ujian terbuka, klik tombol Aktifkan Layar Penuh & Kerjakan Ujian untuk membuka soal.",
+            "Selama ujian berlangsung, DILARANG keluar layar penuh (ESC), membuka tab baru/tab lain, atau berpindah ke aplikasi lain (Alt+Tab / tombol Home HP).",
+            "Batas peringatan adalah 2 kali (Peringatan 1/2 dan Peringatan 2/2). Hitungan peringatan disimpan di server dan tidak hilang walau halaman di-refresh.",
+            "Jika terjadi pelanggaran ke-3, ujian Anda LANGSUNG OTOMATIS SELESAI dan dikumpulkan oleh server walaupun soal belum selesai dikerjakan."
+          ],
+          "tips": [
+            "Matikan notifikasi pop-up atau mode split-screen di HP/laptop selama ujian agar tidak terdeteksi berpindah jendela."
+          ]
+        },
+        {
+          "id": "siswa-mengerjakan-kumpul",
+          "title": "3. Menjawab Soal & Mengumpulkan Ujian",
+          "icon": "ri-edit-2-line",
+          "badge": "Pengerjaan",
+          "summary": "Jawaban tersimpan otomatis ke server setiap kali Anda memilih opsi atau mengetik.",
+          "steps": [
+            "Untuk Pilihan Ganda, klik huruf jawaban A-E; perhatikan indikator 'Tersimpan' di bagian atas layar.",
+            "Untuk Esai/Portofolio/Proyek, ketik jawaban Anda (tersimpan otomatis setelah berhenti mengetik, atau klik Simpan Jawaban).",
+            "Gunakan panel Navigasi Nomor Soal untuk melompat ke soal mana pun (hijau = sudah dijawab, biru = aktif, abu = belum dijawab).",
+            "Setelah yakin selesai, klik Kumpulkan Ujian → periksa jumlah soal terjawab → klik Ya, Kumpulkan."
+          ],
+          "tips": [
+            "Jika waktu hitung mundur habis (00:00), halaman otomatis mengunci input dan mengumpulkan jawaban Anda dalam antrean 0-60 detik. Jangan tutup browser sampai berpindah ke halaman Riwayat Ujian."
+          ]
+        },
+        {
+          "id": "siswa-riwayat-nilai",
+          "title": "4. Melihat Riwayat Ujian, Nilai & Pembahasan",
+          "icon": "ri-award-line",
+          "badge": "Hasil Belajar",
+          "summary": "Ketentuan kapan nilai dan kunci jawaban dapat dilihat setelah ujian selesai.",
+          "steps": [
+            "Buka menu Riwayat Ujian (/siswa/riwayat) untuk melihat seluruh asesmen yang pernah dikerjakan beserta statusnya.",
+            "Buka menu Lihat Nilai (/siswa/nilai) untuk melihat rata-rata Pilihan Ganda, rata-rata Esai/Proyek, dan rata-rata keseluruhan.",
+            "Klik tombol Pembahasan untuk melihat rincian jawaban Anda, poin tiap soal, kunci jawaban (PG), dan catatan umpan balik guru."
+          ],
+          "tips": [
+            "Untuk Pilihan Ganda, nilai dan kunci jawaban baru terbuka setelah seluruh waktu ujian + masa toleransi 5 menit berakhir.",
+            "Untuk Esai/Portofolio/Proyek, nilai dan pembahasan baru terbuka setelah Guru selesai melakukan koreksi manual (status Sudah Dinilai)."
+          ]
+        }
+      ],
+      "faq": [
+        {
+          "q": "Kenapa nilai Pilihan Ganda saya belum muncul padahal saya sudah klik Kumpulkan?",
+          "a": "Nilai dan kunci jawaban Pilihan Ganda baru dibuka otomatis oleh server setelah batas waktu ujian selesai ditambah 5 menit masa toleransi agar adil bagi teman sekelas yang masih mengerjakan."
+        },
+        {
+          "q": "Apa yang terjadi jika jaringan terputus atau halaman ter-refresh saat ujian?",
+          "a": "Jawaban yang sudah bertanda 'Tersimpan' aman di server. Buka kembali menu Daftar Ujian Aktif lalu klik Lanjutkan Ujian selama waktu ujian masih tersisa (waktu tidak diulang dari awal)."
+        },
+        {
+          "q": "Kenapa ujian saya tiba-tiba selesai sendiri?",
+          "a": "Hal itu terjadi jika waktu ujian sudah habis atau Anda tercatat meninggalkan layar ujian sebanyak 3 kali (melebihi batas 2x peringatan)."
+        }
+      ]
+    }
+  }
+}
